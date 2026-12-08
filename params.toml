@@ -7,7 +7,7 @@ min_confidence = 0.65       # Google's floor: keep all predictions
 eps_m = 100                 # max gap between cells of one settlement (m)
 min_buildings = 5           # smallest settlement kept
 tile_deg = 0.5              # clustering tile size
-project_admin_level = 3     # admin level of Field-TM projects (or deepest available)
+project_admin_level = 3     # admin level of output units, Field-TM tasks (or deepest available)
 village_buildings = 50      # GRID3's hamlet/small settlement boundary (docs/prioritising.md)
 town_buildings = 1000
 group_m = 200               # group_id: link to the biggest candidate this close; 0 = off

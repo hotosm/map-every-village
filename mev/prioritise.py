@@ -6,6 +6,7 @@ Runs after database cleanup: `mev prioritise ISO3`. See docs/prioritising.md.
 import csv
 import json
 import logging
+from collections import Counter
 from pathlib import Path
 
 from mev import config, db
@@ -298,11 +299,7 @@ def _patch_geojson(con, out: Path) -> dict[str, dict]:
         top = [f for f in fc["features"] if f["properties"]["priority"] <= 2]
         if top:
             (villages / path.name).write_text(json.dumps({**fc, "features": top}))
-        n = {}
-        for f in fc["features"]:
-            key = str(f["properties"]["priority"])
-            n[key] = n.get(key, 0) + 1
-        counts[path.stem] = n
+        counts[path.stem] = Counter(str(f["properties"]["priority"]) for f in fc["features"])
     return counts
 
 

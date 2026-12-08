@@ -7,6 +7,7 @@ Clip the unit outline to each part's box. Run before `prioritise` fills in count
 import json
 import logging
 import math
+from collections import Counter
 from pathlib import Path
 
 from mev import config, db
@@ -60,10 +61,7 @@ def split_unit(con, out: Path, unit: dict) -> list[dict]:
         area["geometry"] = json.loads(geometry)
         (out / "aoi" / f"{pcode}.geojson").write_text(_feature_collection([area]))
         (out / "candidates" / f"{pcode}.geojson").write_text(_feature_collection(part))
-        counts: dict[str, int] = {}
-        for f in part:
-            status = f["properties"]["osm_status"]
-            counts[status] = counts.get(status, 0) + 1
+        counts = Counter(f["properties"]["osm_status"] for f in part)
         entries.append(
             {
                 **unit,

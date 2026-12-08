@@ -21,6 +21,7 @@ from mev import (
     db,
     evaluate,
     export,
+    fieldtm,
     hints,
     licences,
     osm,
@@ -42,8 +43,10 @@ STEPS = {
     "hints": hints.run,
     "prioritise": prioritise.run,
     "evaluate": evaluate.run,
+    "fieldtm": fieldtm.run,
     "clean": clean.run,
 }
+NO_DB_STEPS = ("split", "hints", "prioritise", "fieldtm")  # read and write out/ only
 DONE = ".done"  # written to out/ISO3/ when every `run` step succeeded
 STATS = ("evaluate.txt", "priority.txt", "sources.json")
 STATUSES = ("missing", "in_osm_unnamed", "in_osm_named")
@@ -178,7 +181,7 @@ def main(argv: list[str] | None = None) -> None:
             check(iso3)
         return
 
-    if args.cmd not in ("split", "hints", "prioritise"):  # work on out/ alone
+    if args.cmd not in NO_DB_STEPS:
         db.init_schema()
     if args.cmd != "run":
         steps = {args.cmd: STEPS[args.cmd]}
