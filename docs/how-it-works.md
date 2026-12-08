@@ -25,11 +25,20 @@ OCHA COD-AB / geoBoundaries ───────────────┘
 | `hints` | GeoNames populated places, as names to confirm in the field (`hints.parquet`) |
 | `prioritise` | Size class, field priority, `group_id` and the nearest name hint. See [prioritising](prioritising.md) |
 | `evaluate` | How many OSM hamlets and villages we found (`evaluate.txt`) |
+| `fieldtm` | Field-TM projects and the MapSwipe file. See [field pilot](field-pilot.md) |
 | `clean` | Deletes downloads and database rows. Only `out/ISO3/` is kept |
 
-Clustering runs in 0.5° tiles to keep memory down. Tiles overlap a little, and
-clusters sharing a cell are joined, so the result is the same as clustering the
-whole country in one go.
+### Clustering in tiles
+
+Grouping a whole country at once needs too much memory (17 GB for Nigeria).
+So `cluster` cuts the country into tiles about 55 km across (0.5°) and groups
+each one separately, 4 at a time (`MEV_WORKERS`).
+
+A village on a tile edge would be cut in half. So each tile also takes in
+cells up to 200 m (2 × `eps_m`) past its edge. A cell that falls in two tiles
+belongs to a group in each, and those groups are joined into one. The result
+is the same as grouping the whole country in one go. Why we chose this:
+[decision 0005](decisions/0005-tiled-clustering.md).
 
 ## Clustering defaults
 
@@ -117,19 +126,19 @@ Mapped buildings don't count. Only a place node or area does.
 
 ## Outputs (`out/ISO3/`)
 
-One Field-TM project per admin unit, at the deepest level up to 3
-(`project_admin_level`), so typically a few hundred candidates each. Field-TM's
-task splitting divides a project further. Where the deepest open boundaries are
-too coarse (Angola's provinces), `split` cuts units of over 10,000 candidates
-into parts.
+Files are per admin unit, at the deepest level up to 3 (`project_admin_level`).
+These units become Field-TM tasks, and their parent units become projects
+(`fieldtm/`). Where the deepest open boundaries are too coarse (Angola's
+provinces), `split` cuts units of over 10,000 candidates into parts.
 
 | File | Contents |
 | ---- | -------- |
 | `candidates.parquet` | All candidates (GeoParquet) |
-| `candidates/{pcode}.geojson` | Candidate outlines per admin unit, ready to upload to Field-TM, highest priority first |
+| `candidates/{pcode}.geojson` | Candidate outlines per admin unit, highest priority first |
 | `villages/{pcode}.geojson` | Priority 1–2 only: village-size candidates missing or unnamed in OSM |
 | `aoi/{pcode}.geojson` | Admin unit outline, used as the Field-TM project area |
 | `index.json` | Per unit: project name, bbox, counts by status and priority, file paths |
+| `fieldtm/` | Field-TM projects (outline, tasks, villages), `projects.json` and `mapswipe.geojson` |
 | `evaluate.txt` | Hamlets and villages found, and candidate sizes |
 | `priority.txt` | Counts by class and priority, against OSM villages and the official count |
 | `hints.parquet` | Gazetteer places used for name hints |
@@ -150,21 +159,12 @@ another copy to git history. Instead:
 ## Licences
 
 Every input must be openly licensed: CC0, PDDL, CC BY 4.0, CC BY-IGO or ODbL
-(`mev/licences.py`). Boundary licences are checked on HDX and geoBoundaries at
-run time, and `mev check ISO3` lists them. Outputs are ODbL.
-
-**Why not GADM?** Its licence forbids redistribution and commercial use, and we
-redistribute boundaries in the outputs and Field-TM project areas. OCHA COD-AB
-is openly licensed, endorsed by governments, and has the P-codes partners
-already use. If HDX says a COD-AB was sourced from GADM (e.g. Djibouti), we
-skip it and use geoBoundaries. Where neither is open (Angola: COD-AB from GADM,
-geoBoundaries CC BY-SA), we use OSM's admin boundaries via Overpass. They're
-ODbL like our outputs, but often only down to provinces, so outputs are split
-by province.
+(`mev/licences.py`). Boundaries come from OCHA COD-AB, else geoBoundaries, else
+OSM, never GADM. `mev check ISO3` lists each country's licences. Outputs are
+ODbL. Why: [decision 0003](decisions/0003-open-data-only.md).
 
 ## Not built yet
 
 - Settlements in rasters (Google 2.5D Temporal, WSF 2019) that the footprints
   miss.
-- PMTiles of boundaries and candidates for maps.
 - Pulling Field-TM submissions back to mark candidates as verified.
