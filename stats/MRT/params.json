@@ -7,7 +7,6 @@
  "project_admin_level": 3,
  "village_buildings": 50,
  "town_buildings": 1000,
- "group_m": 200,
  "place_buffer_m": {
   "city": 3000,
   "town": 1500,
