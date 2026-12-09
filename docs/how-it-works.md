@@ -7,7 +7,7 @@ added too, so someone local still confirms them. It runs one country at a
 time.
 
 ```text
-VIDA buildings ──► buildings ──► cluster ──► classify ──► export ──► out/ISO3/
+VIDA buildings ──► buildings ──► cluster ──► classify ──► export ──► prioritise ──► fieldtm
                    (DuckDB)      (PostGIS)   ▲
 OSM via oex ───────────────────────────────┤
 OCHA COD-AB / geoBoundaries ───────────────┘
@@ -22,11 +22,9 @@ OCHA COD-AB / geoBoundaries ───────────────┘
 | `buildings` | Counts VIDA buildings per ~28 m grid square. Reads bounding boxes only, so it's quick |
 | `cluster` | Groups nearby squares into settlements (DBSCAN), each with an outline |
 | `classify` | Adds admin codes (P-codes, from the nearest area within ~2 km if just outside), OSM status and the 3 nearest health facilities. Adds OSM places that no cluster matched as candidates too |
-| `export` | Writes the output files (below) |
-| `split` | Splits admin areas with over 10,000 candidates into even parts (e.g. `Province 1/6`) |
-| `hints` | GeoNames place names, to confirm in the field (`hints.parquet`) |
-| `prioritise` | Size class, priority, `group_id` and nearest name hint. See [prioritising](prioritising.md) |
+| `export` | Writes `candidates.parquet` and `units.parquet` (admin areas). The steps after this only read these files, so they run without the database |
 | `evaluate` | How many OSM hamlets and villages the building clusters found (`evaluate.txt`) |
+| `prioritise` | Size class and priority. See [prioritising](prioritising.md) |
 | `fieldtm` | Field-TM projects and a MapSwipe file. See [field pilot](field-pilot.md) |
 | `clean` | Deletes downloads and database rows, keeping only `out/ISO3/` |
 
@@ -165,28 +163,23 @@ clusters.
 
 ## Outputs (`out/ISO3/`)
 
-Files are per admin area, at the most detailed level up to 3
-(`project_admin_level`). These areas become Field-TM tasks, and the level
-above becomes projects.
-
 | File | Contents |
 | ---- | -------- |
-| `candidates.parquet` | All candidates (GeoParquet), with `origin`: `buildings` or `osm` |
-| `candidates/{pcode}.geojson` | Candidate outlines per admin area, highest priority first |
-| `candidates/_unassigned.geojson` | Candidates over ~2 km outside every admin area. Not in any Field-TM task: check them before field work |
-| `villages/{pcode}.geojson` | Priority 1–2 only: village-sized, missing or unnamed in OSM |
-| `aoi/{pcode}.geojson` | Admin area outline, the Field-TM project area |
-| `index.json` | Per area: project name, bbox, counts and file paths |
-| `fieldtm/` | Field-TM projects, `projects.json` and `mapswipe.geojson` |
+| `candidates.parquet` | All candidates (GeoParquet): point, outline, OSM status, P-codes, nearest health facilities, size class and priority |
+| `units.parquet` | Admin areas at the most detailed level up to 3 (`project_admin_level`). These become Field-TM tasks, grouped into projects by the level above |
+| `fieldtm/` | Field-TM projects (priority 1–2 only), `projects.json` and `mapswipe.geojson` |
 | `evaluate.txt` | OSM hamlets and villages found, and candidate sizes |
-| `priority.txt` | Counts by class and priority, against OSM and official counts |
-| `hints.parquet` | Gazetteer places used for name hints |
+| `priority.txt` | Counts by class and priority |
+| `units.csv` | Counts per admin area |
 | `sources.json` | Inputs, licences and attribution |
+
+Candidates over ~2 km outside every admin area have no P-code and aren't in
+any Field-TM task. `fieldtm` logs how many villages that leaves out.
 
 `out/` is several GB for Africa, so it isn't committed. Instead:
 
-- The small files (`evaluate.txt`, `priority.txt`, `sources.json`,
-  `params.json`) and `units.csv` (counts per admin area) go in `stats/ISO3/`.
+- The small files (`evaluate.txt`, `priority.txt`, `units.csv`,
+  `sources.json`) and `params.json` go in `stats/ISO3/`.
   Under 40 KB per country, and re-runs show as readable diffs.
 - `scripts/summary.py` writes `stats/summary.csv` (`just summary` prints the
   totals).

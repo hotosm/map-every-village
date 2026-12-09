@@ -25,7 +25,7 @@ How a candidate becomes a named village. This runs first in Sierra Leone.
 
 Notes:
 
-- Mappers aren't shown name hints
+- Mappers aren't shown names from other sources
   ([decision 0004](decisions/0004-names-from-residents.md)).
 - ODK Collect works offline, which rural areas need.
 - Chiefdoms are uploaded as tasks, as Field-TM can't split large areas itself.
@@ -38,7 +38,7 @@ Notes:
 | -------- | ----------- |
 | How many candidates aren't villages? | "Does it exist?" answers (`confirmed = no` is unknown, not absent) |
 | Does MapSwipe agree with the field? | MapSwipe vs field answers |
-| How often is a candidate part of a village, or several? | `part_of` answers, `group_id` |
+| How often is a candidate part of a village, or several? | `part_of` answers |
 | How many villages did we miss? | New features and sweeps |
 | Are OSM-only villages real, and where? | `origin = osm` visits: found, moved or gone |
 | Do residents' areas match official boundaries? | `reported_area` vs P-codes |
@@ -59,7 +59,7 @@ just run SLE            # or `just mev fieldtm SLE` if out/SLE/ exists
 | `projects.json` | One entry per district |
 | `{district}/outline.geojson` | Project area |
 | `{district}/tasks.geojson` | One task per chiefdom |
-| `{district}/villages.geojson` | Villages to visit, no name hints |
+| `{district}/villages.geojson` | Villages to visit, biggest first |
 | `mapswipe.geojson` | All targets, `candidate_id` and `origin` only |
 
 ### 2. MapSwipe

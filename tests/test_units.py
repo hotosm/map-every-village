@@ -1,5 +1,4 @@
 import argparse
-import json
 
 import duckdb
 import pytest
@@ -108,21 +107,6 @@ def test_merge_labels():
 
     assert len({root(x) for x in (1, 2, 3, 4)}) == 1
     assert root(5) == root(6) != root(1)
-
-
-def test_write_units_csv(tmp_path):
-    index = [
-        {"pcode": "U1", "name": "One", "level": 2, "counts": {"missing": 3, "in_osm_named": 1},
-         "priority_counts": {"1": 2, "3": 1, "4": 1}, "bbox": [0, 0, 1, 1]},
-        {"pcode": "U2", "name": "Two", "level": 2, "counts": {}},
-    ]  # fmt: skip
-    path = tmp_path / "units.csv"
-    cli.write_units_csv(index, path)
-    assert path.read_text().splitlines() == [
-        "pcode,name,level,p1,p2,p3,p4,missing,in_osm_unnamed,in_osm_named",
-        "U1,One,2,2,0,1,1,3,0,1",
-        "U2,Two,2,0,0,0,0,0,0,0",
-    ]
 
 
 

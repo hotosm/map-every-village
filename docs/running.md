@@ -52,7 +52,7 @@ Keep the data with `--keep`, so re-running the clustering is quick:
 just mev run XXX --keep
 # edit the [XXX] table in params.toml, then:
 just mev cluster XXX && just mev classify XXX && just mev export XXX \
-  && just mev split XXX && just mev prioritise XXX && just mev evaluate XXX
+  && just mev evaluate XXX && just mev prioritise XXX
 just mev clean XXX                     # when done
 ```
 

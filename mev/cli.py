@@ -1,7 +1,6 @@
 """Command line: `mev <step> ISO3 [ISO3 ...]`, or `@file` for a list of codes."""
 
 import argparse
-import csv
 import dataclasses
 import json
 import logging
@@ -22,11 +21,9 @@ from mev import (
     evaluate,
     export,
     fieldtm,
-    hints,
     licences,
     osm,
     prioritise,
-    split,
 )
 
 log = logging.getLogger("mev")
@@ -39,18 +36,14 @@ STEPS = {
     "cluster": cluster.run,
     "classify": classify.run,
     "export": export.run,
-    "split": split.run,
-    "hints": hints.run,
-    "prioritise": prioritise.run,
     "evaluate": evaluate.run,
+    "prioritise": prioritise.run,
     "fieldtm": fieldtm.run,
     "clean": clean.run,
 }
-NO_DB_STEPS = ("split", "hints", "prioritise", "fieldtm")  # read and write out/ only
+NO_DB_STEPS = ("prioritise", "fieldtm")  # read and write out/ only
 DONE = ".done"  # written to out/ISO3/ when every `run` step succeeded
-STATS = ("evaluate.txt", "priority.txt", "sources.json")
-STATUSES = ("missing", "in_osm_unnamed", "in_osm_named")
-PRIORITIES = ("1", "2", "3", "4")
+STATS = ("evaluate.txt", "priority.txt", "sources.json", "units.csv")
 
 
 def iso3_arg(value: str) -> str:
@@ -94,26 +87,11 @@ def run_country(iso3: str, steps: dict, args: argparse.Namespace) -> None:
         log.info("%s: %s done in %.0fs", iso3, name, time.monotonic() - start)
 
 
-def write_units_csv(index: list[dict], path: Path) -> None:
-    """index.json as one row per admin unit, without bbox and file paths (diffs well)."""
-    with path.open("w", newline="") as f:
-        w = csv.writer(f)
-        w.writerow(["pcode", "name", "level", *(f"p{p}" for p in PRIORITIES), *STATUSES])
-        for u in index:
-            pc, sc = u.get("priority_counts", {}), u["counts"]
-            w.writerow(
-                [u["pcode"], u["name"], u["level"], *(pc.get(p, 0) for p in PRIORITIES)]
-                + [sc.get(s, 0) for s in STATUSES]
-            )
-
-
 def save_stats(iso3: str, params: config.Params) -> None:
     """Copy the small outputs and params to stats/ISO3/, which is committed."""
     dest = config.country_dir(config.STATS_DIR, iso3)
     for name in STATS:
         shutil.copy(config.OUT_DIR / iso3 / name, dest / name)
-    index = json.loads((config.OUT_DIR / iso3 / "index.json").read_text())
-    write_units_csv(index, dest / "units.csv")
     (dest / "params.json").write_text(json.dumps(dataclasses.asdict(params), indent=1) + "\n")
 
 

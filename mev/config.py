@@ -36,7 +36,6 @@ class Params:
     project_admin_level: int = 3
     village_buildings: int = 50  # GRID3's small settlement threshold
     town_buildings: int = 1000
-    group_m: float = 200
     place_buffer_m: dict[str, float] = field(default_factory=dict)
 
 

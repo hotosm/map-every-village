@@ -37,8 +37,6 @@ All openly licensed:
   [oex](https://github.com/osgeonepal/oex) (ODbL).
 - **Admin boundaries:** OCHA COD-AB (CC BY-IGO), else geoBoundaries
   (CC BY 4.0).
-- **Name hints:** GeoNames (CC BY 4.0). Used afterwards to cross-check
-  names. Mappers don't see them, to avoid bias.
 
 Outputs are ODbL. Code is GPL-3.0.
 

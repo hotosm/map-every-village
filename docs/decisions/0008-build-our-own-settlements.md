@@ -22,7 +22,7 @@ the only option that gives us outlines we can share, compare with OSM, and
 turn into Field-TM projects.
 
 GRID3 is only used as overall counts per country, to sanity check our size
-classes ([prioritising](../prioritising.md#size-thresholds-and-official-counts)).
+classes ([prioritising](../prioritising.md#evidence-october-2026)).
 At 50 or more buildings, we find a median of 1.18 times as many settlements
 as GRID3. I considered adding a `present_in_grid3` field to each candidate,
 but dropped it, as it would bring GRID3's share-alike licence into our
