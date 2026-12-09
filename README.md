@@ -59,14 +59,15 @@ farms, parts of a bigger village, or nothing at all. More in [how it works](docs
 
 ## Progress
 
-The pipeline runs for any African country, but the field workflow is being
-tested and refined one country at a time. Sierra Leone is first.
+The pipeline runs for any African country except Angola (see
+[next steps](#next-steps)), but the field workflow is being tested and refined
+one country at a time. Sierra Leone is first.
 
 | Country | Candidates | Field tested | Names in OSM |
 | ------- | :--------: | :----------: | :----------: |
 | Sierra Leone | ✅ | | |
 
-Candidates for all 54 countries are in [stats/summary.csv](stats/summary.csv).
+Candidates for 54 countries are in [stats/summary.csv](stats/summary.csv).
 Countries are added to the table as field work starts.
 
 ## Running it
@@ -79,6 +80,18 @@ just db-up          # start the database
 just run SLE        # one or more ISO3 codes, results go in out/SLE/
 ```
 
+## Next steps
+
+Kept out until the field pilot shows they're needed
+([details and evidence](docs/next-steps.md)):
+
+- Bring Field-TM results back, and add confirmed names to OSM.
+- A gazetteer of confirmed villages for health teams, kept outside OSM.
+- Cross-check names against GeoNames and other gazetteers.
+- Group candidates that are parts of one village.
+- Angola, which has no openly licensed admin boundaries.
+- Find villages the building footprints miss (rasters, satellite embeddings).
+
 ## Docs
 
 - [How it works](docs/how-it-works.md): pipeline steps, settings and outputs.
@@ -87,4 +100,5 @@ just run SLE        # one or more ISO3 codes, results go in out/SLE/
 - [Prioritising](docs/prioritising.md): size classes and which candidates to
   visit first.
 - [Field pilot](docs/field-pilot.md): from candidate to named village.
+- [Next steps](docs/next-steps.md): what's left out for now, and why.
 - [Decisions](docs/decisions/): why things are built the way they are.

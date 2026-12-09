@@ -200,9 +200,4 @@ See [decision 0003](decisions/0003-open-data-only.md).
 
 ## Not built yet
 
-- Finding settlements the footprints miss, using rasters (Google 2.5D
-  Temporal, WSF 2019).
-- Pulling Field-TM submissions back in to mark candidates as verified.
-- A gazetteer of confirmed villages for health teams: names, the areas
-  residents give, P-codes, a point and the health facility used. Kept outside
-  OSM ([decision 0007](decisions/0007-what-goes-into-osm.md)).
+See [next steps](next-steps.md).
