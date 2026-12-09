@@ -58,6 +58,13 @@ def test_osm_places_without_a_cluster_become_candidates(pg_or_skip, tmp_path, mo
     ]
     with db.pg() as conn:
         conn.execute("DELETE FROM osm_places WHERE iso3 = 'TST'")
+        # A unit ending ~100 m west of the cluster at (1, 1): a boundary sliver.
+        conn.execute("DELETE FROM admin_units WHERE iso3 = 'TST'")
+        conn.execute(
+            "INSERT INTO admin_units (iso3, level, pcode, name, source, geom) VALUES"
+            " ('TST', 1, 'T1', 'One', 'test',"
+            " ST_Multi(ST_MakeEnvelope(0.9, 0.9, 1.0, 1.1, 4326)))"
+        )
         for osm_id, name, place, lon, lat in places:
             conn.execute(
                 "INSERT INTO osm_places (iso3, osm_id, name, place, geom)"
@@ -70,7 +77,8 @@ def test_osm_places_without_a_cluster_become_candidates(pg_or_skip, tmp_path, mo
         with db.pg() as conn:
             got = conn.execute("""
                 SELECT candidate_id LIKE 'TST-osm-%%', origin, osm_id, osm_status,
-                    building_count, osm_distance_m, round(ST_Area(hull::geography) / 1e4)
+                    building_count, osm_distance_m, round(ST_Area(hull::geography) / 1e4),
+                    adm1_pcode
                 FROM candidates WHERE iso3 = 'TST' ORDER BY osm_id
             """).fetchall()
         report = evaluate.report("TST", params)
@@ -78,13 +86,15 @@ def test_osm_places_without_a_cluster_become_candidates(pg_or_skip, tmp_path, mo
         with db.pg() as conn:
             conn.execute("DELETE FROM osm_places WHERE iso3 = 'TST'")
             conn.execute("DELETE FROM candidates WHERE iso3 = 'TST'")
+            conn.execute("DELETE FROM admin_units WHERE iso3 = 'TST'")
     # Outline: the matching distance around the point (250 m hamlet ~19 ha, 500 m ~77 ha).
-    # OSM-only ids come from the OSM id; cluster ids from the centroid.
+    # OSM-only ids come from the OSM id; cluster ids from the centroid. Candidates just
+    # outside the unit take it; ones far away stay unassigned.
     assert got == [
-        (True, "osm", "lone", "in_osm_named", 0, 0, 19),
-        (False, "buildings", "near", "in_osm_named", 5, 0, 3),
-        (True, "osm", "near2", "in_osm_unnamed", 5, 0, 19),
-        (True, "osm", "strays", "in_osm_unnamed", 2, 0, 77),
+        (True, "osm", "lone", "in_osm_named", 0, 0, 19, None),
+        (False, "buildings", "near", "in_osm_named", 5, 0, 3, "T1"),
+        (True, "osm", "near2", "in_osm_unnamed", 5, 0, 19, "T1"),
+        (True, "osm", "strays", "in_osm_unnamed", 2, 0, 77, None),
     ]
     # Recall counts clusters only: the OSM-only candidates don't find themselves.
     assert "hamlet         2/3       67%" in report

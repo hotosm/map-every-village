@@ -126,6 +126,33 @@ LEFT JOIN LATERAL (
 ) h ON true
 ON CONFLICT (candidate_id) DO NOTHING;
 
+-- Candidates just outside every unit at a level (boundary slivers, coastlines) take the
+-- nearest unit within ~2 km (0.02°). Further out they stay unassigned, for review.
+UPDATE candidates c SET (adm1_pcode, adm1_name) = (
+    SELECT pcode, name FROM admin_units a
+    WHERE a.iso3 = %(iso3)s AND a.level = 1 AND ST_DWithin(a.geom, c.geom, 0.02)
+    ORDER BY a.geom <-> c.geom LIMIT 1
+)
+WHERE c.iso3 = %(iso3)s AND c.adm1_pcode IS NULL;
+UPDATE candidates c SET (adm2_pcode, adm2_name) = (
+    SELECT pcode, name FROM admin_units a
+    WHERE a.iso3 = %(iso3)s AND a.level = 2 AND ST_DWithin(a.geom, c.geom, 0.02)
+    ORDER BY a.geom <-> c.geom LIMIT 1
+)
+WHERE c.iso3 = %(iso3)s AND c.adm2_pcode IS NULL;
+UPDATE candidates c SET (adm3_pcode, adm3_name) = (
+    SELECT pcode, name FROM admin_units a
+    WHERE a.iso3 = %(iso3)s AND a.level = 3 AND ST_DWithin(a.geom, c.geom, 0.02)
+    ORDER BY a.geom <-> c.geom LIMIT 1
+)
+WHERE c.iso3 = %(iso3)s AND c.adm3_pcode IS NULL;
+UPDATE candidates c SET (adm4_pcode, adm4_name) = (
+    SELECT pcode, name FROM admin_units a
+    WHERE a.iso3 = %(iso3)s AND a.level = 4 AND ST_DWithin(a.geom, c.geom, 0.02)
+    ORDER BY a.geom <-> c.geom LIMIT 1
+)
+WHERE c.iso3 = %(iso3)s AND c.adm4_pcode IS NULL;
+
 -- How many candidates got the same OSM place (> 1: parts of one village, or a borrowed name).
 UPDATE candidates c SET osm_shared = s.n
 FROM (

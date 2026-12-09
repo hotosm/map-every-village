@@ -21,7 +21,7 @@ OCHA COD-AB / geoBoundaries ───────────────┘
 | `osm` | OSM places and health facilities, from HOT's oex exports |
 | `buildings` | Counts VIDA buildings per ~28 m grid square. Reads bounding boxes only, so it's quick |
 | `cluster` | Groups nearby squares into settlements (DBSCAN), each with an outline |
-| `classify` | Adds admin codes (P-codes), OSM status and the 3 nearest health facilities. Adds OSM places no cluster matched as candidates too |
+| `classify` | Adds admin codes (P-codes, from the nearest area within ~2 km if just outside), OSM status and the 3 nearest health facilities. Adds OSM places no cluster matched as candidates too |
 | `export` | Writes the output files (below) |
 | `split` | Splits admin areas with over 10,000 candidates into even parts (e.g. `Province 1/6`) |
 | `hints` | GeoNames place names, to confirm in the field (`hints.parquet`) |
@@ -173,6 +173,7 @@ above becomes projects.
 | ---- | -------- |
 | `candidates.parquet` | All candidates (GeoParquet), with `origin`: `buildings` or `osm` |
 | `candidates/{pcode}.geojson` | Candidate outlines per admin area, highest priority first |
+| `candidates/_unassigned.geojson` | Candidates over ~2 km outside every admin area. Not in any Field-TM task: check them before field work |
 | `villages/{pcode}.geojson` | Priority 1–2 only: village-sized, missing or unnamed in OSM |
 | `aoi/{pcode}.geojson` | Admin area outline, the Field-TM project area |
 | `index.json` | Per area: project name, bbox, counts and file paths |
