@@ -1,7 +1,10 @@
 SLE: OSM hamlets/villages matched by a candidate (recall)
-  hamlet      6429/7525    85%
-  village     1879/1914    98%
+  hamlet      6440/7659    84%
+  village     1921/1967    98%
 Candidates, building count p10/p50/p90
-  in_osm_named        8229  10/40/154
-  in_osm_unnamed       880  7/21/63
-  missing             8582  5/13/46
+  in_osm_named        8261  10/40/154
+  in_osm_unnamed       886  7/21/65
+  missing             8544  5/13/46
+OSM-only candidates, buildings around p10/p50/p90
+  in_osm_named        1545  0/0/121
+  in_osm_unnamed       203  0/3/49
