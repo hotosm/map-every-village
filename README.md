@@ -35,8 +35,8 @@ All openly licensed:
   and OSM buildings detected from satellite imagery (ODbL).
 - **Existing villages:** OSM places, from HOT's exports via
   [oex](https://github.com/osgeonepal/oex) (ODbL).
-- **Admin boundaries:** OCHA COD-AB (CC BY-IGO), then geoBoundaries
-  (CC BY 4.0), then OSM (ODbL).
+- **Admin boundaries:** OCHA COD-AB (CC BY-IGO), else geoBoundaries
+  (CC BY 4.0).
 - **Name hints:** GeoNames (CC BY 4.0). Used afterwards to cross-check
   names. Mappers don't see them, to avoid bias.
 

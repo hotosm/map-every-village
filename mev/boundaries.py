@@ -1,17 +1,13 @@
-"""Admin boundaries: OCHA COD-AB, else geoBoundaries gbOpen, else OSM. Not GADM.
+"""Admin boundaries: OCHA COD-AB, else geoBoundaries gbOpen. Not GADM.
 
-GADM forbids redistribution, and gbOpen is sometimes CC BY-SA (Angola). OSM is ODbL,
-like our outputs, but its lower levels are often partial; `drop_partial_levels` drops them.
+GADM forbids redistribution, and gbOpen is sometimes CC BY-SA (Angola).
 """
 
-import json
 import logging
 import re
 import zipfile
 from dataclasses import dataclass
 from pathlib import Path
-
-import httpx
 
 from mev import config, db, fetch, licences
 from mev.licences import LicenceError, Source
@@ -20,14 +16,7 @@ log = logging.getLogger(__name__)
 
 HDX_API = "https://data.humdata.org/api/3/action/package_show"
 GB_API = "https://www.geoboundaries.org/api/current/gbOpen/{iso3}/ADM{level}/"
-OVERPASS_API = "https://overpass-api.de/api/interpreter"
 MAX_LEVEL = 4
-# OSM admin_level of our levels 0-3 (the usual African scheme: country, region, district).
-OSM_ADMIN_LEVELS = {0: "2", 1: "4", 2: "6", 3: "8"}
-OSM_QUERY = """[out:json][timeout:900];
-area["ISO3166-1:alpha3"="{iso3}"][admin_level=2]->.country;
-rel(area.country)[boundary=administrative][admin_level~"^({levels})$"];
-out geom;"""
 
 
 @dataclass(frozen=True)
@@ -128,72 +117,6 @@ def gb_open(iso3: str) -> tuple[Source, list[Layer]] | None:
     return (source, layers) if layers else None
 
 
-def osm_admin(iso3: str) -> tuple[Source, list[Layer]] | None:
-    """OSM admin relations from Overpass, one GeoJSON per level, inside the country only.
-
-    The area query also returns neighbours' relations that touch the border, so each
-    level keeps only units whose interior point is inside the country's own outline.
-    """
-    data = config.country_dir(config.DATA_DIR, iso3)
-    query = OSM_QUERY.format(iso3=iso3, levels="|".join(OSM_ADMIN_LEVELS.values()))
-    path = fetch.download(
-        f"{OVERPASS_API}?{httpx.QueryParams(data=query)}", data / "osm-admin.json"
-    )
-    rows = []
-    for rel in json.loads(path.read_text())["elements"]:
-        tags, lines = rel.get("tags", {}), _member_lines(rel)
-        if lines:
-            iso = tags.get("ISO3166-1:alpha3")
-            rows.append((rel["id"], tags.get("name"), tags.get("admin_level"), iso, lines))
-    if not rows:
-        log.warning("%s: no OSM admin boundaries", iso3)
-        return None
-    con = db.duck(attach_pg=False, extensions=("spatial",))
-    con.execute(
-        "CREATE TABLE rels (osm_id BIGINT, name VARCHAR, admin_level VARCHAR,"
-        " iso3 VARCHAR, wkt VARCHAR)"
-    )
-    con.executemany("INSERT INTO rels VALUES (?, ?, ?, ?, ?)", rows)
-    con.execute("""
-        CREATE TABLE units AS
-        SELECT osm_id, name, admin_level, iso3, ST_BuildArea(ST_Node(ST_GeomFromText(wkt))) AS geom
-        FROM rels
-    """)
-    country = f"(SELECT geom FROM units WHERE admin_level = '2' AND iso3 = '{iso3}')"
-    if con.execute(f"SELECT count(*) FROM {country}").fetchone()[0] != 1:
-        log.warning("%s: no OSM country boundary", iso3)
-        return None
-    layers = []
-    for level, admin_level in OSM_ADMIN_LEVELS.items():
-        inside = f"""
-            SELECT '{iso3}-' || osm_id AS pcode, name, geom FROM units
-            WHERE admin_level = '{admin_level}' AND NOT ST_IsEmpty(geom)
-                AND ST_Within(ST_PointOnSurface(geom), {country})
-        """
-        if not con.execute(f"SELECT count(*) FROM ({inside})").fetchone()[0]:
-            continue
-        dest = data / f"osm-adm{level}.geojson"
-        con.execute(f"COPY ({inside}) TO {db.quote(dest)} (FORMAT gdal, DRIVER 'GeoJSON')")
-        layers.append(Layer(level, str(dest), "pcode", "name"))
-    source = licences.require(
-        f"OpenStreetMap admin boundaries {iso3}",
-        "ODbL",
-        "https://www.openstreetmap.org",
-        "© OpenStreetMap contributors",
-    )
-    return source, layers
-
-
-def _member_lines(rel: dict) -> str | None:
-    """A relation's way members as one WKT MULTILINESTRING (outer and inner rings alike)."""
-    lines = [
-        "(" + ", ".join(f"{p['lon']} {p['lat']}" for p in m["geometry"]) + ")"
-        for m in rel["members"]
-        if m["type"] == "way" and m.get("geometry")
-    ]
-    return f"MULTILINESTRING ({', '.join(lines)})" if lines else None
-
-
 def load(iso3: str, source: Source, layers: list[Layer]) -> None:
     with db.pg() as conn:
         conn.execute("DELETE FROM admin_units WHERE iso3 = %s", [iso3])
@@ -248,7 +171,7 @@ def source_path(iso3: str) -> Path:
 
 
 def run(iso3: str, params: config.Params) -> None:
-    found = cod_ab(iso3) or gb_open(iso3) or osm_admin(iso3)
+    found = cod_ab(iso3) or gb_open(iso3)
     if found is None:
         raise RuntimeError(f"{iso3}: no openly licensed admin boundaries found")
     source, layers = found

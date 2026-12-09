@@ -17,7 +17,7 @@ OCHA COD-AB / geoBoundaries ───────────────┘
 
 | Step | What it does |
 | ---- | ------------ |
-| `boundaries` | Admin boundaries (levels 0–4) from OCHA COD-AB, then geoBoundaries, then OSM. Drops any level covering under 95% of the country |
+| `boundaries` | Admin boundaries (levels 0–4) from OCHA COD-AB, else geoBoundaries. Drops any level covering under 95% of the country |
 | `osm` | OSM places and health facilities, from HOT's oex exports |
 | `buildings` | Counts VIDA buildings per ~28 m grid square. Reads bounding boxes only, so it's quick |
 | `cluster` | Groups nearby squares into settlements (DBSCAN), each with an outline |

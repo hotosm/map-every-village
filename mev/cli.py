@@ -82,7 +82,7 @@ def check(iso3: str) -> None:
     if found:
         print(f"{iso3}  ok  {found[0].licence:10} {found[0].name}")
     else:
-        print(f"{iso3}  --  no usable COD-AB; geoBoundaries gbOpen, else OSM, will be used")
+        print(f"{iso3}  --  no usable COD-AB; geoBoundaries gbOpen will be tried")
 
 
 def run_country(iso3: str, steps: dict, args: argparse.Namespace) -> None:

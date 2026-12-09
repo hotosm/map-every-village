@@ -4,7 +4,7 @@ import json
 import duckdb
 import pytest
 
-from mev import boundaries, buildings, cli, config, fetch, licences
+from mev import buildings, cli, config, licences
 from mev.boundaries import pick_layer
 from mev.cluster import utm_srid
 
@@ -124,39 +124,6 @@ def test_write_units_csv(tmp_path):
         "U2,Two,2,0,0,0,0,0,0,0",
     ]
 
-
-def _relation(rel_id: int, level: str, ring: list[tuple[float, float]], **tags) -> dict:
-    """An Overpass `out geom` relation with one closed outer way."""
-    geometry = [{"lon": x, "lat": y} for x, y in [*ring, ring[0]]]
-    return {
-        "type": "relation",
-        "id": rel_id,
-        "members": [{"type": "way", "ref": rel_id, "role": "outer", "geometry": geometry}],
-        "tags": {"boundary": "administrative", "admin_level": level, **tags},
-    }
-
-
-def test_osm_admin_keeps_units_inside_the_country(tmp_path, monkeypatch):
-    # Country 0..2 x 0..2; a province inside it; a neighbour's province (touching) at 2..3.
-    elements = [
-        _relation(1, "2", [(0, 0), (2, 0), (2, 2), (0, 2)], **{"ISO3166-1:alpha3": "TST"}),
-        _relation(2, "4", [(0.5, 0.5), (1.5, 0.5), (1.5, 1.5), (0.5, 1.5)], name="Inside"),
-        _relation(3, "4", [(2, 0), (3, 0), (3, 2), (2, 2)], name="Neighbour"),
-    ]
-
-    def fake_download(url, dest):
-        dest.write_text(json.dumps({"elements": elements}))
-        return dest
-
-    monkeypatch.setattr(config, "DATA_DIR", tmp_path)
-    monkeypatch.setattr(fetch, "download", fake_download)
-    source, layers = boundaries.osm_admin("TST")
-    assert source.licence == "ODbL"
-    assert [layer.level for layer in layers] == [0, 1]
-    con = duckdb.connect()
-    con.execute("LOAD spatial")
-    names = con.execute(f"SELECT name FROM ST_Read('{layers[1].path}')").fetchall()
-    assert names == [("Inside",)]
 
 
 def _args(**kw):
