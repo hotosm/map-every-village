@@ -19,7 +19,9 @@ How a candidate becomes a named village. This runs first in Sierra Leone.
    name, other names, size, which areas it's in, and where they go for
    health care. Field-TM has one project per district, one task per chiefdom.
 4. **Bring results back.** Submissions join to candidates by `candidate_id`,
-   then names go into OSM.
+   then names go into OSM. Keep the `candidates.parquet` each Field-TM
+   project was made from. Building candidate ids come from their centre
+   point, so they can change with a new footprint release.
 
 Notes:
 
@@ -40,7 +42,7 @@ Notes:
 | How many villages did we miss? | New features and sweeps |
 | Are OSM-only villages real, and where? | `origin = osm` visits: found, moved or gone |
 | Do residents' areas match official boundaries? | `reported_area` vs P-codes |
-| Villages named per mapper-day | Submissions and team lead logs |
+| Cost per new, verified village | Team lead logs (travel and cleanup included) over distinct villages: two visits to one village count once |
 
 ## Steps
 
@@ -90,7 +92,9 @@ On one or two phones, check:
 ### 4. Create the other districts
 
 Field-TM's `create_projects_from_manifest.py` does step 3 for every district.
-Run it in the backend container:
+Check it's in the Field-TM version you'll deploy first (it isn't on every
+branch). Then import one district and check its task and village counts
+before the rest. Run it in the backend container:
 
 ```bash
 docker compose cp ../map-every-village/out/SLE/fieldtm backend:/tmp/sle
@@ -117,7 +121,9 @@ Try `--dry-run` first. Existing projects are skipped, so it's safe to re-run.
   yes, then "couldn't confirm" with the reason. A wrong "no" would make the
   village look like a false detection.
 - Add villages with no outline as new features.
-- Sweep a few areas per district and record every village.
+- Sweep a few areas per district and record every village. Choose them at
+  random (e.g. random admin level 4 units or grid squares), not where the
+  candidates are, so they show fairly what the candidates miss.
 - Team leads log mapper-days, including travel.
 
 ### 6. Results
