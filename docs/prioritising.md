@@ -15,6 +15,12 @@ just mev prioritise @countries/africa.txt
 - `village`: at least the country's `village_buildings`.
 - `hamlet`: smaller.
 
+OSM-only candidates (`origin = osm`) have few or no
+buildings to count, so they take their class from the OSM `place` tag
+instead ([how it works](how-it-works.md#osm-only-candidates)). An
+unnamed OSM village then lands in priority 2 like any other, and a named one
+in priority 4.
+
 | Priority | Candidates |
 | -------: | ---------- |
 | 1 | Village or town, missing from OSM |
@@ -26,7 +32,8 @@ just mev prioritise @countries/africa.txt
 - `villages/{pcode}.geojson` has priorities 1–2 only, for a first Field-TM
   campaign.
 - `priority.txt` has counts by class, priority and group, against OSM and
-  official counts.
+  official counts. The class tables include the OSM-only candidates, which
+  also get a table of their own.
 
 ## Village threshold
 
@@ -38,6 +45,8 @@ line between hamlets and small settlements. Building patterns vary, so
    have 50+ buildings.
 2. Otherwise use the size 80% of OSM villages reach (20th percentile),
    rounded down to a multiple of 5, minimum 20.
+
+OSM-only candidates are left out, as they have no buildings to measure.
 
 Run `just calibrate`, check the suggestions, set `village_buildings` in
 `params.toml`, then re-run `prioritise`.

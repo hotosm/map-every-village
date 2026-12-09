@@ -2,7 +2,9 @@
 
 Group AI-detected buildings into **candidate settlements**, check each one
 against OSM, and rank them for field mapping. Candidates missing from OSM, or
-mapped without a name, come first. It runs one country at a time.
+mapped without a name, come first. OSM villages that no cluster matched are
+added too, so someone local still confirms them. It runs one country at a
+time.
 
 ```text
 VIDA buildings ──► buildings ──► cluster ──► classify ──► export ──► out/ISO3/
@@ -19,12 +21,12 @@ OCHA COD-AB / geoBoundaries ───────────────┘
 | `osm` | OSM places and health facilities, from HOT's oex exports |
 | `buildings` | Counts VIDA buildings per ~28 m grid square. Reads bounding boxes only, so it's quick |
 | `cluster` | Groups nearby squares into settlements (DBSCAN), each with an outline |
-| `classify` | Adds admin codes (P-codes), OSM status and the 3 nearest health facilities |
+| `classify` | Adds admin codes (P-codes), OSM status and the 3 nearest health facilities. Adds OSM places no cluster matched as candidates too |
 | `export` | Writes the output files (below) |
 | `split` | Splits admin areas with over 10,000 candidates into even parts (e.g. `Province 1/6`) |
 | `hints` | GeoNames place names, to confirm in the field (`hints.parquet`) |
 | `prioritise` | Size class, priority, `group_id` and nearest name hint. See [prioritising](prioritising.md) |
-| `evaluate` | How many OSM hamlets and villages we found (`evaluate.txt`) |
+| `evaluate` | How many OSM hamlets and villages the building clusters found (`evaluate.txt`) |
 | `fieldtm` | Field-TM projects and a MapSwipe file. See [field pilot](field-pilot.md) |
 | `clean` | Deletes downloads and database rows, keeping only `out/ISO3/` |
 
@@ -74,9 +76,13 @@ same as `classify`).
   tiny candidates. 10 loses 5% of hamlets.
 - **The ~28 m grid is fine.** An ~11 m grid finds the same places with 0.9%
   more candidates, but runs 4x slower.
-- **13% of OSM hamlets have no buildings nearby.** Either footprints are
-  missing (thatch, tree cover) or the OSM point is in the wrong place. These
-  villages get no candidate.
+- **16% of OSM hamlets have no building cluster nearby** (`evaluate.txt`).
+  Some have 1–4 buildings, under `min_buildings`. Others have none:
+  footprints are missing (thatch, tree cover), or the OSM point is in the
+  wrong place or out of date. These are still added as candidates (see
+  [OSM-only candidates](#osm-only-candidates)). They also
+  show the limit of the method: villages without footprints that aren't in
+  OSM yet can't be found this way.
 - **Finding OSM places isn't proof.** Mapped villages aren't a random sample,
   and VIDA includes OSM buildings. It doesn't tell us how many `missing`
   candidates are real. Only imagery checks and field visits do.
@@ -115,6 +121,48 @@ ones worth a closer look (about 1 in 4 in Sierra Leone):
 
 Mapped buildings don't count, only an OSM place.
 
+### OSM-only candidates
+
+Some OSM towns, villages and hamlets aren't matched by any building cluster:
+
+- usually there's no cluster within their matching distance (`place_buffer_m`),
+- sometimes a nearby cluster matched a different place: two villages close
+  together, or two OSM points for one village.
+
+They're still added as candidates, with `origin = osm` (the rest have
+`origin = buildings`), because:
+
+- someone put them on the map, so they're likely real, and only need a local
+  to confirm them,
+- unnamed ones still need a name,
+- the gazetteer needs every village's areas and health facility, not only
+  the ones the footprints found.
+
+Each gets:
+
+- `osm_status` `in_osm_unnamed` or `in_osm_named`, as above,
+- an outline: a circle of the matching distance around the OSM point, as
+  the area to search,
+- `building_count`: the buildings in that area (often 0),
+- `candidate_id` from the OSM id (e.g. `SLE-osm-123`), so it doesn't change
+  with a new footprint release,
+- P-codes and nearest health facilities, like any candidate,
+- a size class from the OSM `place` tag, not from buildings.
+
+The point may be off, the village gone, or it may be a second point for a
+village that already has a candidate. Mappers record where it really is, or
+that they couldn't find it.
+
+They go to MapSwipe too. No footprints doesn't mean there's nothing to see:
+the models miss thatch roofs, small huts and houses under trees, and MapSwipe
+often shows imagery from a different date. If people see houses, the
+footprints are missing. If not, the point may be wrong, or the village is
+hard to see from above. See
+[decision 0009](decisions/0009-keep-osm-places-without-buildings.md).
+
+`evaluate` leaves them out, so its numbers still only measure the building
+clusters.
+
 ## Outputs (`out/ISO3/`)
 
 Files are per admin area, at the most detailed level up to 3
@@ -123,7 +171,7 @@ above becomes projects.
 
 | File | Contents |
 | ---- | -------- |
-| `candidates.parquet` | All candidates (GeoParquet) |
+| `candidates.parquet` | All candidates (GeoParquet), with `origin`: `buildings` or `osm` |
 | `candidates/{pcode}.geojson` | Candidate outlines per admin area, highest priority first |
 | `villages/{pcode}.geojson` | Priority 1–2 only: village-sized, missing or unnamed in OSM |
 | `aoi/{pcode}.geojson` | Admin area outline, the Field-TM project area |

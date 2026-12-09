@@ -6,10 +6,15 @@ How a candidate becomes a named village. This runs first in Sierra Leone.
 
 1. **Find candidates.** Field targets are priority 1–2: village-sized
    candidates missing or unnamed in OSM ([prioritising](prioritising.md)).
+   This includes unnamed OSM villages that no building cluster matched
+   (`origin = osm`).
 2. **Check on imagery.** Volunteers answer "is there a settlement here?" in
    [MapSwipe](https://mapswipe.org). In the pilot every target is still
    visited, to compare against the field
-   ([decision 0006](decisions/0006-test-mapswipe-first.md)).
+   ([decision 0006](decisions/0006-test-mapswipe-first.md)). OSM-only
+   candidates are checked too. The footprint models miss thatch and houses
+   under trees, but people can often see them. If houses are seen, the
+   footprints are missing. If not, the OSM point may be wrong.
 3. **Visit and ask.** Mappers use ODK Collect to ask residents the village
    name, other names, size, which areas it's in, and where they go for
    health care. Field-TM has one project per district, one task per chiefdom.
@@ -33,6 +38,7 @@ Notes:
 | Does MapSwipe agree with the field? | MapSwipe vs field answers |
 | How often is a candidate part of a village, or several? | `part_of` answers, `group_id` |
 | How many villages did we miss? | New features and sweeps |
+| Are OSM-only villages real, and where? | `origin = osm` visits: found, moved or gone |
 | Do residents' areas match official boundaries? | `reported_area` vs P-codes |
 | Villages named per mapper-day | Submissions and team lead logs |
 
@@ -52,7 +58,7 @@ just run SLE            # or `just mev fieldtm SLE` if out/SLE/ exists
 | `{district}/outline.geojson` | Project area |
 | `{district}/tasks.geojson` | One task per chiefdom |
 | `{district}/villages.geojson` | Villages to visit, no name hints |
-| `mapswipe.geojson` | All targets, `candidate_id` only |
+| `mapswipe.geojson` | All targets, `candidate_id` and `origin` only |
 
 ### 2. MapSwipe
 
@@ -97,6 +103,10 @@ Try `--dry-run` first. Existing projects are skipped, so it's safe to re-run.
 
 - One team per district. Mappers pick a chiefdom, then each village.
 - At each village: confirm it exists, stand near the middle, ask a resident.
+- For `origin = osm` villages, the outline is only the area around an
+  existing OSM point. Look around it and record where the village really
+  is. If it's the same village as a nearby candidate, give that village's
+  name in `part_of`.
 - Add villages with no outline as new features.
 - Sweep a few areas per district and record every village.
 - Team leads log mapper-days, including travel.

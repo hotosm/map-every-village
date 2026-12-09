@@ -16,3 +16,4 @@ record saying which one it replaces, and link to it from the old one.
 | [0006 Use MapSwipe to check if a settlement exists](0006-test-mapswipe-first.md) | Accepted |
 | [0007 What goes into OpenStreetMap](0007-what-goes-into-osm.md) | Proposed |
 | [0008 Build our own settlement candidates](0008-build-our-own-settlements.md) | Accepted |
+| [0009 Keep OSM places that have no buildings](0009-keep-osm-places-without-buildings.md) | Accepted |
