@@ -75,7 +75,7 @@ def main() -> None:
     con.execute("INSTALL spatial; LOAD spatial")
     for path in sorted(config.OUT_DIR.glob("*/candidates.parquet")):
         iso3 = path.parent.name
-        # Building clusters only: OSM places with no cluster have no size to calibrate on.
+        # Building clusters only: OSM-only candidates have no size to calibrate on.
         con.execute(f"CREATE OR REPLACE VIEW c AS {buildings_only(con, path)}")
         n, ge20, ge50 = con.execute(
             "SELECT count(*), count(*) FILTER (building_count >= 20),"

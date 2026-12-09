@@ -70,7 +70,7 @@ def test_run_groups_units_into_projects(tmp_path, monkeypatch):
     outline = json.loads((out / kai["outline"]).read_text())["features"][0]["geometry"]
     assert outline["type"] == "Polygon"  # the two adjacent squares, merged
     mapswipe = json.loads((out / "fieldtm" / "mapswipe.geojson").read_text())["features"]
-    # v5, an OSM place with no building cluster, is checked on imagery too.
+    # v5, an OSM-only candidate, is checked on imagery too.
     assert [f["properties"] for f in mapswipe][-2:] == [
         {"candidate_id": "v4", "origin": "buildings"},
         {"candidate_id": "v5", "origin": "osm"},

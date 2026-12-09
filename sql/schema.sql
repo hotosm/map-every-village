@@ -32,7 +32,7 @@ CREATE TABLE IF NOT EXISTS osm_health (
 CREATE INDEX IF NOT EXISTS osm_health_iso3_idx ON osm_health (iso3);
 
 -- One row per settlement candidate. osm_status: missing | in_osm_unnamed | in_osm_named.
--- origin: buildings (a building cluster) | osm (an OSM place with no cluster nearby).
+-- origin: buildings (a building cluster) | osm (an OSM place that no cluster matched).
 CREATE TABLE IF NOT EXISTS candidates (
     candidate_id text PRIMARY KEY,
     iso3 text NOT NULL,

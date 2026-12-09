@@ -21,7 +21,7 @@ OCHA COD-AB / geoBoundaries ───────────────┘
 | `osm` | OSM places and health facilities, from HOT's oex exports |
 | `buildings` | Counts VIDA buildings per ~28 m grid square. Reads bounding boxes only, so it's quick |
 | `cluster` | Groups nearby squares into settlements (DBSCAN), each with an outline |
-| `classify` | Adds admin codes (P-codes, from the nearest area within ~2 km if just outside), OSM status and the 3 nearest health facilities. Adds OSM places no cluster matched as candidates too |
+| `classify` | Adds admin codes (P-codes, from the nearest area within ~2 km if just outside), OSM status and the 3 nearest health facilities. Adds OSM places that no cluster matched as candidates too |
 | `export` | Writes the output files (below) |
 | `split` | Splits admin areas with over 10,000 candidates into even parts (e.g. `Province 1/6`) |
 | `hints` | GeoNames place names, to confirm in the field (`hints.parquet`) |

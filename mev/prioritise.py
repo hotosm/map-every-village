@@ -25,7 +25,7 @@ HINT_RADIUS_CAP_M = 1000
 
 
 def classes_sql(params: config.Params) -> str:
-    """size_class and priority. OSM places with no building cluster (origin 'osm') take
+    """size_class and priority. OSM-only candidates (origin 'osm') take
     their class from the OSM place tag, as they have few or no buildings to count."""
     v, t = int(params.village_buildings), int(params.town_buildings)
     size = f"""
@@ -187,7 +187,7 @@ def _candidate_classes(con) -> list[str]:
 def _group_classes(con, params: config.Params) -> list[str]:
     """Groups classed by total buildings; a group's status is its best member's.
 
-    An OSM place with no building cluster is a group of its own, classed by its tag.
+    An OSM-only candidate is a group of its own, classed by its tag.
     """
     town, village = int(params.town_buildings), int(params.village_buildings)
     return _class_table(
@@ -207,7 +207,7 @@ def _group_classes(con, params: config.Params) -> list[str]:
 
 
 def _osm_only(con) -> list[str]:
-    """OSM places with no building cluster nearby, by class (from the OSM tag)."""
+    """OSM-only candidates by class (from the OSM tag)."""
     rows = con.execute(f"""
         SELECT size_class, count(*) FILTER (osm_status = 'in_osm_unnamed'),
             count(*) FILTER (osm_status = 'in_osm_named'),
@@ -281,7 +281,7 @@ def report(con, iso3: str, params: config.Params) -> str:
         *_candidate_classes(con),
         f"Groups (biggest neighbour within {int(params.group_m)} m), by total buildings",
         *_group_classes(con, params),
-        "OSM places with no building cluster nearby (included above, origin = osm)",
+        "OSM-only candidates, OSM places that no building cluster matched (included above)",
         *_osm_only(con),
         "Priority",
         *_priorities(con),

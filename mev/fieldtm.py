@@ -73,7 +73,7 @@ def write_project(con, out: Path, key: str, units: list[dict]) -> dict:
 def mapswipe_features(out: Path, units: list[dict]) -> list[dict]:
     """Village outlines with their ID and origin, for a MapSwipe Validate project.
 
-    OSM places with no building cluster (origin 'osm') stay in: the footprint models
+    OSM-only candidates (origin 'osm') stay in: the footprint models
     miss thatch and houses under trees that people can still see. If houses are seen,
     the footprints are missing. If not, the OSM point may be wrong or out of date.
     """

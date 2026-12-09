@@ -1,7 +1,7 @@
 """Tuning report: share of OSM hamlets/villages found, with the distances classify uses.
 
-Recall counts building clusters only: OSM places with no cluster nearby are candidates
-too (origin 'osm'), and would match themselves.
+Recall counts building clusters only, as OSM-only candidates (origin 'osm') would
+match themselves.
 """
 
 from mev import config, db
@@ -53,7 +53,7 @@ def report(iso3: str, params: config.Params) -> str:
         lines.append(f"  {place:8} {found:>7}/{total:<7} {found / total:.0%}")
     lines.append("Candidates, building count p10/p50/p90")
     lines += _sizes(sizes)
-    lines.append("OSM places with no cluster nearby (origin osm), buildings around p10/p50/p90")
+    lines.append("OSM-only candidates, buildings around p10/p50/p90")
     lines += _sizes(osm_only)
     return "\n".join(lines)
 

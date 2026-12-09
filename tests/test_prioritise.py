@@ -111,7 +111,7 @@ def test_prioritise(tmp_path, monkeypatch):
 
 
 def test_osm_places_without_buildings(tmp_path, monkeypatch):
-    # g, h, i: OSM places with no building cluster, sized by their OSM tag, not buildings.
+    # g, h, i: OSM-only candidates, sized by their OSM tag, not buildings.
     candidates = [
         *CANDIDATES,
         ("g", 0, "in_osm_unnamed"),
@@ -131,7 +131,7 @@ def test_osm_places_without_buildings(tmp_path, monkeypatch):
     villages = json.loads((out / "villages" / "U1.geojson").read_text())
     assert [f["properties"]["candidate_id"] for f in villages["features"]] == list("ecg")
     text = (out / "priority.txt").read_text()
-    assert "OSM places with no building cluster" in text
+    assert "OSM-only candidates" in text
     assert "Village-size candidates (incl. towns): 5" in text  # c, e, f, g, h
 
 
