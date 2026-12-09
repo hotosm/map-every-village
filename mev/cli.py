@@ -88,11 +88,7 @@ def check(iso3: str) -> None:
 def run_country(iso3: str, steps: dict, args: argparse.Namespace) -> None:
     params = config.load_params(iso3)
     for name, step in steps.items():
-        kwargs = {}
-        if name == "osm":
-            kwargs["osm_source"] = args.osm_source
-        if name == "buildings":
-            kwargs["force"] = args.force
+        kwargs = {"force": args.force} if name == "buildings" else {}
         start = time.monotonic()
         step(iso3, params, **kwargs)
         log.info("%s: %s done in %.0fs", iso3, name, time.monotonic() - start)
@@ -127,8 +123,6 @@ def parse_args(argv: list[str] | None) -> argparse.Namespace:
     for name in ["run", *STEPS, "check"]:
         p = sub.add_parser(name)
         p.add_argument("iso3", nargs="+", help="ISO3 codes, or @file with one per line")
-        if name in ("run", "osm"):
-            p.add_argument("--osm-source", choices=["published", "oex"], default="published")
         if name in ("run", "buildings"):
             p.add_argument("--force", action="store_true", help="re-download building cells")
         if name == "run":

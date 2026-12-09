@@ -5,7 +5,6 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 SQL_DIR = ROOT / "sql"
-CONFIGS_DIR = ROOT / "configs"
 PARAMS_FILE = ROOT / "params.toml"
 
 DATA_DIR = Path(os.environ.get("MEV_DATA_DIR", ROOT / "data"))
