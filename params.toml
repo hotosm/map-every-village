@@ -21,10 +21,11 @@ hamlet = 250
 isolated_dwelling = 100
 residential = 0             # named landuse=residential
 
-# village_buildings: fewer than 80% of matched OSM villages reach the default 50,
-# so their 20th percentile (scripts/calibrate.py, docs/prioritising.md).
-# group_m: the default 200 m groups over 10% of OSM villages with another one, so the
-# largest of 150/100 m that doesn't, else 0 (off).
+# Country overrides, from scripts/calibrate.py (see docs/prioritising.md).
+# village_buildings: under 80% of OSM villages have 50+ buildings here, so use the
+# size 80% of them reach instead.
+# group_m: 200 m groups over 10% of OSM villages with another one, so use 150 or
+# 100 m if that's under 10%, else 0 (off).
 
 [BEN]
 village_buildings = 30    # keeps 74% -> 80% of 3263 OSM villages

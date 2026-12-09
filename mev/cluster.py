@@ -1,8 +1,8 @@
-"""Cluster grid cells into settlements with ST_ClusterDBSCAN.
+"""Cluster grid cells into settlements with ST_ClusterDBSCAN, one tile at a time.
 
-Tiles keep memory bounded. Each tile also sees cells just past its edge; a
-cell seen by two tiles joins their clusters, so the result is the same as one
-DBSCAN over the whole country.
+Tiles keep memory use low. Each tile also sees cells just past its edge, and a
+cell seen by two tiles joins their clusters together. The result is the same as
+clustering the whole country at once.
 """
 
 import logging

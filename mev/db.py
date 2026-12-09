@@ -1,5 +1,3 @@
-"""PostGIS and DuckDB connections."""
-
 import duckdb
 import psycopg
 

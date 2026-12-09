@@ -114,7 +114,7 @@ def hint(con, out: Path) -> None:
                 NULL::VARCHAR AS hint_source, NULL::INTEGER AS hint_distance_m FROM ranked
         """)
         return
-    deg = 0.02  # grid for the join: > (gap + radius cap) / 111 km, so 3x3 cells suffice
+    deg = 0.02  # ~2 km grid, wider than any match distance, so a 3x3 block of cells is enough
     con.execute(f"""
         CREATE OR REPLACE TABLE ranked AS
         WITH c AS (

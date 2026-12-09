@@ -1,46 +1,59 @@
 # Map Every Village
 
-Many African villages aren't in OpenStreetMap (OSM), or are there without a
-name. That makes them hard to reach for health campaigns, disaster response
-and planning.
+A lot of villages in Africa are missing from OpenStreetMap (OSM), or are
+mapped without a name. If a village isn't on the map, it's much harder to
+reach it with a vaccination campaign, send help after a flood, or plan a
+new clinic.
 
-This project looks for groups of buildings in AI building maps, checks
-whether OSM already has a village there, and makes a list of places to visit.
-Local mappers then visit each place and ask residents its name, using
-[Field-TM](https://github.com/hotosm/field-tm).
+This project is my attempt to find those villages, using open data.
 
-**Status:** there are candidates for all 54 African countries
-([summary](stats/summary.csv)). The next step is a field pilot in Sierra Leone.
-We don't yet know how many candidates are real, unmapped villages. The pilot
-will tell us.
+In short:
 
-## Run it
+1. Take the AI-detected building footprints that already cover the continent.
+2. Group buildings that sit close together into **candidate settlements**.
+3. Check each candidate against OSM: is it missing, mapped without a name,
+   or already named?
+4. Produce a ranked list of places for local mappers to visit, where they ask
+   residents what their village is called (using
+   [Field-TM](https://github.com/hotosm/field-tm)).
+
+**Where it's at:** there are candidates for all 54 African countries
+([summary](stats/summary.csv)). Next up is a field pilot in Sierra Leone.
+Right now I don't know how many candidates are real, unmapped villages.
+That's what the pilot is for.
+
+## Running it
+
+You only need Docker and [just](https://github.com/casey/just):
 
 ```bash
-just setup          # builds the image; needs only Docker and just
-just db-up
-just run SLE        # one or more ISO3 codes; results in out/SLE/
+just setup          # build the image
+just db-up          # start the database
+just run SLE        # one or more ISO3 country codes, results go in out/SLE/
 ```
 
 ## Docs
 
-- [How it works](docs/how-it-works.md): the pipeline, clustering defaults and
-  outputs.
-- [Running it](docs/running.md): setup, batch runs and reruns.
-- [Tuning](docs/tuning.md): when to change clustering settings and what we tested.
-- [Prioritising](docs/prioritising.md): size classes, field priority, and how
-  our counts compare with official village counts.
-- [Field pilot](docs/field-pilot.md): the method from candidate to named
-  village, and the steps to run it.
-- [Decisions](docs/decisions/): why the method and code are the way they are.
+- [How it works](docs/how-it-works.md): the pipeline step by step, the
+  clustering settings, and what ends up in the output files.
+- [Running it](docs/running.md): setup, running all of Africa, and re-runs.
+- [Tuning](docs/tuning.md): when it's worth changing the clustering settings,
+  and what I tested.
+- [Prioritising](docs/prioritising.md): size classes, which candidates to
+  visit first, and how our counts compare with official village counts.
+- [Field pilot](docs/field-pilot.md): how a candidate becomes a named village,
+  and the steps to run the pilot.
+- [Decisions](docs/decisions/): why things were built the way they were.
 
 ## Data
 
-All inputs are openly licensed:
+Every input is openly licensed:
 
-- Buildings: VIDA Google-Microsoft-OSM Open Buildings (ODbL)
-- OSM: HOT's exports via [oex](https://github.com/osgeonepal/oex) (ODbL)
-- Boundaries: OCHA COD-AB (CC BY-IGO), else geoBoundaries (CC BY 4.0), else OSM (ODbL)
-- Name hints: GeoNames (CC BY 4.0)
+- **Buildings:** VIDA's combined Google, Microsoft and OSM buildings (ODbL).
+- **OSM:** HOT's country exports via [oex](https://github.com/osgeonepal/oex)
+  (ODbL).
+- **Admin boundaries:** OCHA COD-AB (CC BY-IGO) where available, then
+  geoBoundaries (CC BY 4.0), then OSM (ODbL).
+- **Name hints:** GeoNames (CC BY 4.0).
 
-Outputs are ODbL. Code is GPL-3.0.
+The outputs are ODbL, and the code is GPL-3.0.

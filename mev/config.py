@@ -1,5 +1,3 @@
-"""Paths, settings and per-country parameters."""
-
 import os
 import tomllib
 from dataclasses import dataclass, field, fields

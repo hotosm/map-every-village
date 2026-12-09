@@ -1,52 +1,65 @@
 # Tuning clustering
 
-Keep the default clustering settings unless local checks show a problem.
-[Prioritising](prioritising.md) ranks smaller candidates for later visits, so
-there is less reason to remove them just to reduce the total.
+My advice: stick with the default clustering settings unless checks on the
+ground (or on imagery) show a real problem. [Prioritising](prioritising.md)
+already pushes smaller candidates further down the list, so there's not much
+reason to remove them just to make the total smaller.
 
-`eps_m` controls the gap between building cells; `min_buildings` removes small
-clusters. Raising either can hide villages. Check `evaluate.txt` and a sample
-on imagery before changing them. OSM recall alone is limited by what has
-already been mapped.
+There are two main settings:
 
-For commands and rerunning a country, see [Running it](running.md#tuning-a-country).
+- `eps_m` is the biggest gap allowed between buildings in the same settlement.
+- `min_buildings` drops settlements smaller than this.
 
-## What the sweeps showed
+Raising either one can hide real villages. Check `evaluate.txt` and a sample
+on imagery before changing them. How many OSM places we find is only a rough
+guide, as it's limited by what's already been mapped.
 
-- In sparse settlement such as Namibia, a larger gap can join homesteads
-  without merging many known villages. At 200 m, candidates roughly halved
-  and recall improved.
-- In dense settlement such as Eswatini and Lesotho, a larger gap joins
-  distinct villages. Raising `min_buildings` reduced candidates with fewer
-  merges, but lost some hamlets.
-- Sierra Leone gains little from changing the defaults. A higher minimum
-  loses hamlets; a larger gap joins more known places.
-- A 500 m gap caused extensive merging and slow outline generation, so it
-  was dropped from the sweep.
+For the commands to re-run a country, see
+[Running it](running.md#tuning-a-country).
 
-These tests predate prioritising. The following proposals were **not applied**
-to `params.toml`; they need imagery checks before adoption:
+## What I learnt
+
+I ran a sweep of different settings for a few countries:
+
+- **Sparse areas (e.g. Namibia):** a bigger gap joins up scattered homesteads
+  without merging many known villages. At 200 m, the number of candidates
+  roughly halved, and more OSM places were found.
+- **Dense areas (e.g. Eswatini and Lesotho):** a bigger gap starts joining
+  separate villages together. Raising `min_buildings` reduced the number of
+  candidates with fewer merges, but lost some hamlets.
+- **Sierra Leone** doesn't gain much from changing the defaults. A higher
+  minimum loses hamlets, and a bigger gap joins more known places.
+- **A 500 m gap** merged far too much and made drawing the outlines very slow,
+  so I dropped it from the sweep.
+
+These tests were done before prioritising existed. The changes below were
+**not applied** to `params.toml`, and they need checking on imagery first:
 
 | Country | Proposed `eps_m` | Proposed `min_buildings` | Result |
 | ------- | ---------------: | -----------------------: | ------ |
-| NAM | 300 | 10 | 135.6 k → 27.1 k candidates; hamlet recall 84% → 81% |
-| SWZ | 100 | 20 | 32.0 k → 11.2 k; hamlet recall 100% → 97% |
-| LSO | 100 | 10 | 13.8 k → 10.6 k; hamlet recall 99% → 96% |
+| NAM | 300 | 10 | 135.6 k → 27.1 k candidates; hamlets found 84% → 81% |
+| SWZ | 100 | 20 | 32.0 k → 11.2 k; hamlets found 100% → 97% |
+| LSO | 100 | 10 | 13.8 k → 10.6 k; hamlets found 99% → 96% |
 
-The original aim was to reduce candidates while losing at most 3–5 percentage
-points of hamlet recall, keeping village recall ≥ 95% and merged places near
-or below 15%. Lesotho already exceeds that merge target at the defaults.
+The original goal was to cut down the number of candidates while:
+
+- losing at most 3–5 percentage points of hamlets found,
+- still finding at least 95% of villages,
+- keeping merged places around or below 15%.
+
+Lesotho is already over that merge target with the defaults.
 
 ## Sweep results
 
-`scripts/tune.py` measures recall at the same distances as `classify`: 250 m
-for hamlets and 500 m for villages. It uses a ~28 m grid up to `eps_m = 150`
-and ~55 m above that, so gap and grid size both change in the larger-gap runs.
+`scripts/tune.py` checks how many OSM places were found, using the same
+distances as `classify`: 250 m for hamlets and 500 m for villages. It uses a
+~28 m grid up to `eps_m = 150`, and ~55 m above that, so for the bigger gaps
+both the gap and the grid size change.
 
-- **Merged:** share of OSM places inside outlines that share an outline with
-  another place (`in_merged / inside`).
-- **Split:** share of matched OSM places claimed by several candidates
-  (`split_places / matched_places`).
+- **Merged:** of the OSM places inside an outline, how many share that outline
+  with another OSM place (`in_merged / inside`).
+- **Split:** of the OSM places we matched, how many were matched by more than
+  one candidate (`split_places / matched_places`).
 
 | Country | `eps_m` | `min_buildings` | Candidates | Missing | Hamlets | Villages | Merged | Split |
 | ------- | ------: | --------------: | ---------: | ------: | ------: | -------: | -----: | ----: |
@@ -71,25 +84,26 @@ and ~55 m above that, so gap and grid size both change in the larger-gap runs.
 | NAM | 300 | 10 | 27.1 k | 25.8 k | 81% | 96% | 15% | 9% |
 | NAM | 300 | 20 | 13.5 k | 12.4 k | 64% | 91% | 17% | 6% |
 
-Eswatini has only 436 OSM hamlets, villages and towns, so its recall is weak
-evidence.
+Eswatini only has 436 hamlets, villages and towns in OSM, so take its numbers
+with a pinch of salt.
 
-## Further checks
+## Other things worth checking
 
-The share of buildings in clusters under 50 buildings was 56% in Namibia,
+The share of buildings in clusters of under 50 buildings was 56% in Namibia,
 20–30% in Eswatini, Guinea-Bissau, Morocco and Burundi, and under 20% in the
-other countries checked. This may help identify countries to investigate;
-it hasn't been adopted as an automatic tuning rule.
+other countries I checked. This might be a useful way to spot countries worth
+a closer look, but it isn't used as an automatic rule.
 
-Togo and Burundi sweeps were interrupted. Botswana, Morocco, Rwanda, Malawi
-and Ethiopia still need testing. Useful extra runs are Eswatini at 150 m and
-Namibia at 300 m with a 5-building minimum. Check imagery too, especially in
-Morocco where farm buildings may be counted as homes.
+The Togo and Burundi sweeps were interrupted. Botswana, Morocco, Rwanda,
+Malawi and Ethiopia still need testing. Some useful extra runs would be
+Eswatini at 150 m, and Namibia at 300 m with a minimum of 5 buildings. It's
+worth checking imagery too, especially in Morocco, where farm buildings might
+be getting counted as homes.
 
 ## Running a sweep
 
-Use a scratch database: the script overwrites work tables and cannot share a
-database with a running batch. It prints raw counts as TSV.
+Use a separate scratch database. The script overwrites the work tables, so it
+can't share a database with a running batch. It prints raw counts as TSV.
 
 ```bash
 docker run -d --rm --name mev-tune -p 127.0.0.1:5440:5432 \

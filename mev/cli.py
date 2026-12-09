@@ -145,7 +145,7 @@ def log_failure(iso3: str, error: Exception, keep: bool) -> None:
         log.exception("%s: failed", iso3)
     if keep:
         return
-    try:  # keep the machine small; a retry starts fresh
+    try:  # free the disk, and let a retry start from scratch
         clean.run(iso3, config.load_params(iso3))
     except Exception:
         log.exception("%s: clean after failure failed", iso3)
