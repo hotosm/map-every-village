@@ -35,6 +35,16 @@ survey:
     name: part_of
     label::English(en): Is this part of a bigger village? If so, which one?
     hint::English(en): Leave empty if it's a village of its own.
+  - type: text
+    name: reported_area
+    label::English(en): Which area do residents say this village is in?
+    hint::English(en): The smallest area above the village that people name, such as a section
+      or ward. Ask, don't suggest a name. Leave empty if they don't know.
+  - type: text
+    name: reported_parent_area
+    label::English(en): Which bigger area is that area in?
+    hint::English(en): Such as a chiefdom or local government area. Ask, don't suggest a name.
+      Leave empty if they don't know.
   - type: select_one health
     name: health_facility
     label::English(en): Where do residents usually go for health care?
@@ -70,7 +80,7 @@ choices:
     label::English(en): Somewhere else
 settings:
   - form_id: villages
-    version: 2026.11.1
+    version: 2026.12.1
     form_title: Map Every Village
 yxf:
   headers:

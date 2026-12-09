@@ -15,3 +15,4 @@ record that says which one it replaces, and link to it from the old one.
 | [0005 Cluster buildings in tiles, in PostGIS](0005-tiled-clustering.md) | Accepted |
 | [0006 Test MapSwipe against the field before trusting it](0006-test-mapswipe-first.md) | Accepted |
 | [0007 What goes into OpenStreetMap](0007-what-goes-into-osm.md) | Proposed |
+| [0008 Build our own settlement candidates](0008-build-our-own-settlements.md) | Accepted |

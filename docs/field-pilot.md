@@ -14,7 +14,8 @@ Sierra Leone.
    checked against the field
    ([decision 0006](decisions/0006-test-mapswipe-first.md)).
 3. **Visit and ask.** Mappers visit each village with ODK Collect and ask
-   residents its name, other names, size and where they go for health care.
+   residents its name, other names, size, which areas it's in and where they
+   go for health care.
    Field-TM organises the work: one project per district, one task per chiefdom.
 4. **Bring results back.** Submissions are joined to candidates by
    `candidate_id`, then names go to OSM.
@@ -48,6 +49,7 @@ Sierra Leone.
 | Does MapSwipe agree with the field, including on the ones it rejects? Can big candidates skip it? | MapSwipe answers against field answers |
 | How often is a candidate part of a village, or several? | `part_of` answers, `group_id` |
 | How many villages did we miss, and of what kind? | New features, and the sweeps |
+| Do residents name the same areas as the official boundaries? | `reported_area` and `reported_parent_area` against the candidate's P-codes |
 | New or corrected OSM villages per mapper-day, with travel and review | Submissions, and team leads' time logs |
 
 These decide the rollout: which candidates need MapSwipe, `village_buildings`
@@ -133,3 +135,11 @@ Download each project's submissions as GeoJSON from Field-TM. Each has
 show as `invalid` in the ODK entity list. Joining them back into
 `candidates.parquet`, checking the answers and uploading names to OSM isn't
 built yet. Do it by hand for the pilot, and use that to decide what to build.
+
+While checking, flag:
+
+- **Repeated names** within one reported area. Case reports find a village by
+  its name and area, so these need another detail, such as `alt_name` or the
+  health facility.
+- **Area mismatches**, where the reported areas differ from the candidate's
+  P-codes. Keep both: health teams use the names residents give.

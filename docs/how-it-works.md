@@ -168,3 +168,7 @@ ODbL. Why: [decision 0003](decisions/0003-open-data-only.md).
 - Settlements in rasters (Google 2.5D Temporal, WSF 2019) that the footprints
   miss.
 - Pulling Field-TM submissions back to mark candidates as verified.
+- A gazetteer of confirmed villages for health teams: names, the areas
+  residents gave and the official P-codes, a point, and the health facility
+  residents use. ODbL, outside OSM; only names and places go into OSM
+  ([decision 0007](decisions/0007-what-goes-into-osm.md)).
