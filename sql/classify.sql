@@ -1,6 +1,6 @@
 -- Clusters to candidates: admin units, OSM status, nearest health facilities.
 -- OSM places that no cluster matched become candidates too (origin 'osm'), so they
--- still get visited. See docs/decisions/0009-keep-osm-places-without-buildings.md.
+-- still get visited. See docs/decisions/0009-add-unmatched-osm-places.md.
 DROP TABLE IF EXISTS work_places, work_health, work_cands;
 
 CREATE TEMP TABLE work_places AS

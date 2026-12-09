@@ -158,7 +158,7 @@ the models miss thatch roofs, small huts and houses under trees, and MapSwipe
 often shows imagery from a different date. If people see houses, the
 footprints are missing. If not, the point may be wrong, or the village is
 hard to see from above. See
-[decision 0009](decisions/0009-keep-osm-places-without-buildings.md).
+[decision 0009](decisions/0009-add-unmatched-osm-places.md).
 
 `evaluate` leaves them out, so its numbers still only measure the building
 clusters.

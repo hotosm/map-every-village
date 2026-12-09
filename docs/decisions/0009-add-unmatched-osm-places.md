@@ -1,10 +1,12 @@
-# Keep OSM places that have no buildings
+# Add OSM places that no building cluster matched
 
 ## Context and Problem Statement
 
 Candidates came only from building clusters. An OSM town, village or hamlet
-with no cluster within its matching distance got no candidate. In Sierra
-Leone that was 16% of OSM hamlets and 2% of OSM villages (`evaluate.txt`).
+that no cluster matched got no candidate. Usually there was no cluster
+nearby: in Sierra Leone that was 16% of OSM hamlets and 2% of OSM villages
+(`evaluate.txt`). Sometimes the nearby cluster had matched a different
+place.
 
 These places never reached a mapper, even unnamed ones. They also could
 never get into the gazetteer of villages, with their areas and health
