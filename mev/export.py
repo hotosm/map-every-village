@@ -16,7 +16,7 @@ SELECT {unit_col} AS pcode, jsonb_build_object(
 )
 FROM (
     SELECT
-        candidate_id, osm_status, building_count,
+        candidate_id, origin, osm_status, building_count,
         round(mean_confidence::numeric, 2) AS mean_confidence,
         osm_id, osm_name, osm_place, osm_distance_m, osm_nearby, osm_shared,
         adm1_name, adm2_name, adm3_name, adm4_name,
@@ -62,7 +62,8 @@ SELECT {unit_col}, osm_status, count(*) FROM candidates WHERE iso3 = %(iso3)s GR
 
 def _parquet(iso3: str, out) -> None:
     query = (
-        "SELECT candidate_id, iso3, building_count, cell_count, n_google, n_microsoft, n_osm,"
+        "SELECT candidate_id, iso3, origin, building_count, cell_count,"
+        " n_google, n_microsoft, n_osm,"
         " mean_confidence, max_confidence, area_m2,"
         " adm1_pcode, adm1_name, adm2_pcode, adm2_name, adm3_pcode, adm3_name,"
         " adm4_pcode, adm4_name, osm_status, osm_id, osm_name, osm_place,"

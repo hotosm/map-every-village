@@ -71,11 +71,16 @@ def write_project(con, out: Path, key: str, units: list[dict]) -> dict:
 
 
 def mapswipe_features(out: Path, units: list[dict]) -> list[dict]:
-    """Village outlines with only their ID, for a MapSwipe Validate project."""
+    """Village outlines with their ID and origin, for a MapSwipe Validate project.
+
+    OSM places with no building cluster (origin 'osm') stay in: the footprint models
+    miss thatch and houses under trees that people can still see. If houses are seen,
+    the footprints are missing. If not, the OSM point may be wrong or out of date.
+    """
     features = []
     for unit in units:
         for f in json.loads((out / unit["villages"]).read_text())["features"]:
-            props = {"candidate_id": f["properties"]["candidate_id"]}
+            props = {k: f["properties"].get(k, "") for k in ("candidate_id", "origin")}
             features.append({"type": "Feature", "properties": props, "geometry": f["geometry"]})
     return features
 

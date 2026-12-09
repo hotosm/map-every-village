@@ -25,13 +25,19 @@ HINT_RADIUS_CAP_M = 1000
 
 
 def classes_sql(params: config.Params) -> str:
+    """size_class and priority. OSM places with no building cluster (origin 'osm') take
+    their class from the OSM place tag, as they have few or no buildings to count."""
     v, t = int(params.village_buildings), int(params.town_buildings)
-    return f"""
-        CASE WHEN building_count >= {t} THEN 'town'
+    size = f"""
+        CASE WHEN origin = 'osm' THEN CASE osm_place WHEN 'town' THEN 'town'
+                 WHEN 'village' THEN 'village' ELSE 'hamlet' END
+             WHEN building_count >= {t} THEN 'town'
              WHEN building_count >= {v} THEN 'village'
-             ELSE 'hamlet' END AS size_class,
+             ELSE 'hamlet' END"""
+    return f"""
+        {size} AS size_class,
         CASE WHEN osm_status = 'in_osm_named' THEN 4
-             WHEN building_count < {v} THEN 3
+             WHEN {size} = 'hamlet' THEN 3
              WHEN osm_status = 'missing' THEN 1
              ELSE 2 END AS priority
     """
@@ -42,6 +48,9 @@ def rank(con, parquet: Path, params: config.Params) -> None:
     src = f"read_parquet({db.quote(parquet)})"
     cols = [r[0] for r in con.execute(f"DESCRIBE SELECT * FROM {src}").fetchall()]
     keep = ", ".join(f"c.{c}" for c in cols if c not in NEW_COLUMNS)
+    if "origin" not in cols:  # exported before OSM-only candidates were added
+        src = f"(SELECT *, 'buildings' AS origin FROM {src})"
+        keep += ", c.origin"
     con.execute(
         f"CREATE OR REPLACE TABLE ranked AS SELECT {keep}, {classes_sql(params)} FROM {src} c"
     )
@@ -176,21 +185,38 @@ def _candidate_classes(con) -> list[str]:
 
 
 def _group_classes(con, params: config.Params) -> list[str]:
-    """Groups classed by total buildings; a group's status is its best member's."""
+    """Groups classed by total buildings; a group's status is its best member's.
+
+    An OSM place with no building cluster is a group of its own, classed by its tag.
+    """
     town, village = int(params.town_buildings), int(params.village_buildings)
     return _class_table(
         con.execute(f"""
-            SELECT CASE WHEN b >= {town} THEN 'town'
+            SELECT CASE WHEN osm_cls IS NOT NULL THEN osm_cls WHEN b >= {town} THEN 'town'
                         WHEN b >= {village} THEN 'village' ELSE 'hamlet' END AS cls,
                 count(*) FILTER (status = 3), count(*) FILTER (status = 2),
                 count(*) FILTER (status = 1)
             FROM (SELECT group_id, sum(building_count) AS b,
+                    min(size_class) FILTER (origin = 'osm') AS osm_cls,
                     min(CASE osm_status WHEN 'in_osm_named' THEN 1
                         WHEN 'in_osm_unnamed' THEN 2 ELSE 3 END) AS status
                   FROM ranked GROUP BY 1)
             GROUP BY 1 ORDER BY list_position({CLASS_ORDER}, cls)
         """).fetchall()
     )
+
+
+def _osm_only(con) -> list[str]:
+    """OSM places with no building cluster nearby, by class (from the OSM tag)."""
+    rows = con.execute(f"""
+        SELECT size_class, count(*) FILTER (osm_status = 'in_osm_unnamed'),
+            count(*) FILTER (osm_status = 'in_osm_named'),
+            count(*) FILTER (building_count > 0)
+        FROM ranked WHERE origin = 'osm' GROUP BY 1
+        ORDER BY list_position({CLASS_ORDER}, size_class)
+    """).fetchall()
+    lines = [f"  {'class':10} {'unnamed':>9} {'named':>9} {'some bldgs':>11}"]
+    return lines + [f"  {cls:10} {u:>9} {n:>9} {b:>11}" for cls, u, n, b in rows]
 
 
 def _priorities(con) -> list[str]:
@@ -225,7 +251,7 @@ def _osm_place_sizes(con, village: int) -> list[str]:
         SELECT osm_place, count(*), quantile_disc(b, 0.2), quantile_disc(b, 0.5),
             avg((b >= {village})::INT)
         FROM (SELECT osm_id, osm_place, max(building_count) AS b FROM ranked
-              WHERE osm_place IN ('village', 'hamlet') GROUP BY 1, 2)
+              WHERE osm_place IN ('village', 'hamlet') AND origin = 'buildings' GROUP BY 1, 2)
         GROUP BY 1 ORDER BY 1 DESC
     """).fetchall():
         note = "" if n >= MIN_OSM_SAMPLE else "  (small sample)"
@@ -248,13 +274,15 @@ def _official(iso3: str, n_village: int) -> list[str]:
 def report(con, iso3: str, params: config.Params) -> str:
     village = int(params.village_buildings)
     n_village = con.execute(
-        f"SELECT count(*) FROM ranked WHERE building_count >= {village}"
+        "SELECT count(*) FROM ranked WHERE size_class IN ('village', 'town')"
     ).fetchone()[0]
     lines = [
         f"{iso3}: classes (village >= {village} buildings, town >= {int(params.town_buildings)})",
         *_candidate_classes(con),
         f"Groups (biggest neighbour within {int(params.group_m)} m), by total buildings",
         *_group_classes(con, params),
+        "OSM places with no building cluster nearby (included above, origin = osm)",
+        *_osm_only(con),
         "Priority",
         *_priorities(con),
         f"Name hints within {HINT_MAX_GAP_M} m (`mev hints`)",

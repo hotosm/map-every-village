@@ -21,6 +21,13 @@ def suggest(n_villages: int, kept: float, p20: int) -> int:
     return max(FLOOR, p20 // 5 * 5)
 
 
+def buildings_only(con, path) -> str:
+    """Candidates from building clusters (all of them, in outputs from before `origin`)."""
+    src = f"read_parquet('{path}')"
+    cols = {r[0] for r in con.execute(f"DESCRIBE SELECT * FROM {src}").fetchall()}
+    return f"SELECT * FROM {src}" + (" WHERE origin = 'buildings'" if "origin" in cols else "")
+
+
 def merged_share(con, path, params: config.Params, gap: float) -> float:
     """Share of named OSM villages/hamlets grouped with another, if none were in OSM."""
     prioritise.rank(con, path, params)
@@ -31,7 +38,8 @@ def merged_share(con, path, params: config.Params, gap: float) -> float:
     prioritise.group(con, dataclasses.replace(params, group_m=gap))
     return con.execute("""
         WITH m AS (SELECT DISTINCT group_id, true_osm FROM ranked
-                   WHERE osm_status = 'in_osm_named' AND osm_place IN ('village', 'hamlet')),
+                   WHERE osm_status = 'in_osm_named' AND osm_place IN ('village', 'hamlet')
+                       AND origin = 'buildings'),
              k AS (SELECT group_id, count(*) AS n FROM m GROUP BY 1)
         SELECT coalesce(avg((n > 1)::INT), 0) FROM m JOIN k USING (group_id)
     """).fetchone()[0]
@@ -67,7 +75,8 @@ def main() -> None:
     con.execute("INSTALL spatial; LOAD spatial")
     for path in sorted(config.OUT_DIR.glob("*/candidates.parquet")):
         iso3 = path.parent.name
-        con.execute(f"CREATE OR REPLACE VIEW c AS SELECT * FROM read_parquet('{path}')")
+        # Building clusters only: OSM places with no cluster have no size to calibrate on.
+        con.execute(f"CREATE OR REPLACE VIEW c AS {buildings_only(con, path)}")
         n, ge20, ge50 = con.execute(
             "SELECT count(*), count(*) FILTER (building_count >= 20),"
             " count(*) FILTER (building_count >= 50) FROM c"

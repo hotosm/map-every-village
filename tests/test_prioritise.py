@@ -16,7 +16,9 @@ CANDIDATES = [
 ]
 
 
-def make_out(tmp_path, monkeypatch):
+def make_out(tmp_path, monkeypatch, candidates=CANDIDATES, origins=None):
+    """out/TST/ with candidates; `origins` maps ids to (origin, osm_place) and adds the
+    origin column, which outputs from before OSM-only candidates lack."""
     monkeypatch.setattr(config, "OUT_DIR", tmp_path / "out")
     monkeypatch.setattr(config, "DATA_DIR", tmp_path / "data")
     out = tmp_path / "out" / "TST"
@@ -25,21 +27,31 @@ def make_out(tmp_path, monkeypatch):
     def osm(s, value):
         return "NULL" if s == "missing" else repr(value)
 
+    def origin(c):
+        if origins is None:
+            return ""
+        kind, _ = origins.get(c, ("buildings", None))
+        return f", '{kind}'"
+
+    def place(c, s):
+        return repr(origins[c][1]) if origins and c in origins else osm(s, "village")
+
     rows = ", ".join(
-        f"('{c}', {n}, '{s}', {osm(s, 'n' + c)}, {osm(s, 'village')}, {osm(s, 'n' + c)},"
-        " 1000.0, ST_Point(30, 0))"
-        for c, n, s in CANDIDATES
+        f"('{c}', {n}, '{s}', {osm(s, 'n' + c)}, {place(c, s)},"
+        f" {'NULL' if s != 'in_osm_named' else repr('n' + c)}, 1000.0, ST_Point(30, 0){origin(c)})"
+        for c, n, s in candidates
     )
+    origin_col = "" if origins is None else ", origin"
     con = duckdb.connect()
     con.execute("LOAD spatial")
     con.execute(
         f"COPY (SELECT * FROM (VALUES {rows}) t(candidate_id, building_count, osm_status,"
-        f" osm_id, osm_place, osm_name, area_m2, geometry))"
+        f" osm_id, osm_place, osm_name, area_m2, geometry{origin_col}))"
         f" TO '{out / 'candidates.parquet'}' (FORMAT parquet)"
     )
     features = [
         {"type": "Feature", "properties": {"candidate_id": c, "building_count": n}}
-        for c, n, _ in CANDIDATES
+        for c, n, _ in candidates
     ]
     (out / "candidates" / "U1.geojson").write_text(
         json.dumps({"type": "FeatureCollection", "features": features})
@@ -96,6 +108,31 @@ def test_prioritise(tmp_path, monkeypatch):
     assert dict((c, p) for c, _, p in classes(out))["b"] == 1
     cols = duckdb.execute(f"DESCRIBE SELECT * FROM '{out / 'candidates.parquet'}'").fetchall()
     assert [c[0] for c in cols].count("priority") == 1
+
+
+def test_osm_places_without_buildings(tmp_path, monkeypatch):
+    # g, h, i: OSM places with no building cluster, sized by their OSM tag, not buildings.
+    candidates = [
+        *CANDIDATES,
+        ("g", 0, "in_osm_unnamed"),
+        ("h", 3, "in_osm_named"),
+        ("i", 0, "in_osm_unnamed"),
+    ]
+    origins = {"g": ("osm", "village"), "h": ("osm", "village"), "i": ("osm", "hamlet")}
+    out = make_out(tmp_path, monkeypatch, candidates, origins)
+    prioritise.run("TST", config.Params(village_buildings=50, town_buildings=1000))
+    got = {c: (cls, p) for c, cls, p in classes(out)}
+    assert got["g"] == ("village", 2)  # unnamed village: get its name
+    assert got["h"] == ("village", 4)  # named: check it
+    assert got["i"] == ("hamlet", 3)
+    assert got["e"] == ("village", 1)  # building candidates unchanged
+    # Matched to their own OSM place, so not pulled into f's group.
+    assert {c: g for c, g in groups(out).items() if c in "ghi"} == {"g": "g", "h": "h", "i": "i"}
+    villages = json.loads((out / "villages" / "U1.geojson").read_text())
+    assert [f["properties"]["candidate_id"] for f in villages["features"]] == list("ecg")
+    text = (out / "priority.txt").read_text()
+    assert "OSM places with no building cluster" in text
+    assert "Village-size candidates (incl. towns): 5" in text  # c, e, f, g, h
 
 
 def test_group_climbs_to_local_peaks():

@@ -1,4 +1,8 @@
-"""Tuning report: share of OSM hamlets/villages found, with the distances classify uses."""
+"""Tuning report: share of OSM hamlets/villages found, with the distances classify uses.
+
+Recall counts building clusters only: OSM places with no cluster nearby are candidates
+too (origin 'osm'), and would match themselves.
+"""
 
 from mev import config, db
 
@@ -9,7 +13,7 @@ DROP TABLE IF EXISTS eval_hulls;
 CREATE TEMP TABLE eval_hulls AS
 SELECT ST_Transform(c.hull, m.srid) AS hull_m
 FROM candidates c, work_meta m
-WHERE c.iso3 = %(iso3)s;
+WHERE c.iso3 = %(iso3)s AND c.origin = 'buildings';
 CREATE INDEX ON eval_hulls USING gist (hull_m);
 ANALYZE eval_hulls;
 """
@@ -32,7 +36,7 @@ GROUP BY p.place
 SIZE_SQL = """
 SELECT osm_status, count(*),
     percentile_disc(ARRAY[0.1, 0.5, 0.9]) WITHIN GROUP (ORDER BY building_count)
-FROM candidates WHERE iso3 = %(iso3)s GROUP BY 1 ORDER BY 1
+FROM candidates WHERE iso3 = %(iso3)s AND origin = %(origin)s GROUP BY 1 ORDER BY 1
 """
 
 
@@ -42,13 +46,20 @@ def report(iso3: str, params: config.Params) -> str:
     with db.pg() as conn:
         conn.execute(HULLS_SQL, args)
         recall = conn.execute(RECALL_SQL, args).fetchall()
-        sizes = conn.execute(SIZE_SQL, args).fetchall()
+        sizes = conn.execute(SIZE_SQL, args | {"origin": "buildings"}).fetchall()
+        osm_only = conn.execute(SIZE_SQL, args | {"origin": "osm"}).fetchall()
     lines = [f"{iso3}: OSM hamlets/villages matched by a candidate (recall)"]
     for place, total, found in recall:
         lines.append(f"  {place:8} {found:>7}/{total:<7} {found / total:.0%}")
     lines.append("Candidates, building count p10/p50/p90")
-    lines += [f"  {status:15} {n:>8}  {p10}/{p50}/{p90}" for status, n, (p10, p50, p90) in sizes]
+    lines += _sizes(sizes)
+    lines.append("OSM places with no cluster nearby (origin osm), buildings around p10/p50/p90")
+    lines += _sizes(osm_only)
     return "\n".join(lines)
+
+
+def _sizes(rows: list[tuple]) -> list[str]:
+    return [f"  {status:15} {n:>8}  {p10}/{p50}/{p90}" for status, n, (p10, p50, p90) in rows]
 
 
 def run(iso3: str, params: config.Params) -> None:

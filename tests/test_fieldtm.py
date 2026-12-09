@@ -8,7 +8,9 @@ def _square(x: float) -> dict:
     return {"type": "Polygon", "coordinates": [ring]}
 
 
-def _write_unit(out, pcode: str, project_name: str, x: float, villages: list[str]) -> dict:
+def _write_unit(
+    out, pcode: str, project_name: str, x: float, villages: list[str], osm_only=()
+) -> dict:
     (out / "aoi").mkdir(exist_ok=True)
     (out / "villages").mkdir(exist_ok=True)
     aoi = {"type": "FeatureCollection", "features": [{"type": "Feature", "geometry": _square(x)}]}
@@ -16,7 +18,12 @@ def _write_unit(out, pcode: str, project_name: str, x: float, villages: list[str
     features = [
         {
             "type": "Feature",
-            "properties": {"candidate_id": cid, "hint_name": "X", "hint_distance_m": 1},
+            "properties": {
+                "candidate_id": cid,
+                "origin": "osm" if cid in osm_only else "buildings",
+                "hint_name": "X",
+                "hint_distance_m": 1,
+            },
             "geometry": _square(x + 0.1),
         }
         for cid in villages
@@ -39,7 +46,7 @@ def test_run_groups_units_into_projects(tmp_path, monkeypatch):
     index = [
         _write_unit(out, "A1", "East | Kai | Dea", 0, ["v1", "v2"]),
         _write_unit(out, "A2", "East | Kai | Jawi", 1, ["v3"]),
-        _write_unit(out, "B1", "East | Ken | Nongowa", 5, ["v4"]),
+        _write_unit(out, "B1", "East | Ken | Nongowa", 5, ["v4", "v5"], osm_only={"v5"}),
         {"pcode": "C1", "project_name": "East | Ken | Empty", "villages": None},
     ]
     (out / "index.json").write_text(json.dumps(index))
@@ -49,7 +56,7 @@ def test_run_groups_units_into_projects(tmp_path, monkeypatch):
     manifest = json.loads((out / "fieldtm" / "projects.json").read_text())
     assert [(p["name"], p["n_tasks"], p["n_villages"]) for p in manifest] == [
         ("MEV XXX East | Kai", 2, 3),
-        ("MEV XXX East | Ken", 1, 1),
+        ("MEV XXX East | Ken", 1, 2),
     ]
     kai = manifest[0]
     tasks = json.loads((out / kai["tasks"]).read_text())["features"]
@@ -58,15 +65,16 @@ def test_run_groups_units_into_projects(tmp_path, monkeypatch):
         {"task_id": 2, "comment": "Jawi (A2)"},
     ]
     villages = json.loads((out / kai["villages"]).read_text())["features"]
-    assert [v["properties"] for v in villages] == [
-        {"candidate_id": "v1"},
-        {"candidate_id": "v2"},
-        {"candidate_id": "v3"},
-    ]
+    assert [v["properties"]["candidate_id"] for v in villages] == ["v1", "v2", "v3"]
+    assert all("hint_name" not in v["properties"] for v in villages)
     outline = json.loads((out / kai["outline"]).read_text())["features"][0]["geometry"]
     assert outline["type"] == "Polygon"  # the two adjacent squares, merged
     mapswipe = json.loads((out / "fieldtm" / "mapswipe.geojson").read_text())["features"]
-    assert len(mapswipe) == 4
+    # v5, an OSM place with no building cluster, is checked on imagery too.
+    assert [f["properties"] for f in mapswipe][-2:] == [
+        {"candidate_id": "v4", "origin": "buildings"},
+        {"candidate_id": "v5", "origin": "osm"},
+    ]
 
 
 def test_project_key_without_parents():

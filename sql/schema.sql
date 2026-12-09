@@ -32,9 +32,11 @@ CREATE TABLE IF NOT EXISTS osm_health (
 CREATE INDEX IF NOT EXISTS osm_health_iso3_idx ON osm_health (iso3);
 
 -- One row per settlement candidate. osm_status: missing | in_osm_unnamed | in_osm_named.
+-- origin: buildings (a building cluster) | osm (an OSM place with no cluster nearby).
 CREATE TABLE IF NOT EXISTS candidates (
     candidate_id text PRIMARY KEY,
     iso3 text NOT NULL,
+    origin text NOT NULL DEFAULT 'buildings',
     building_count integer NOT NULL,
     cell_count integer NOT NULL,
     n_google integer NOT NULL,
@@ -63,6 +65,7 @@ CREATE TABLE IF NOT EXISTS candidates (
     hull geometry(Geometry, 4326),
     created_at timestamptz NOT NULL DEFAULT now()
 );
+ALTER TABLE candidates ADD COLUMN IF NOT EXISTS origin text NOT NULL DEFAULT 'buildings';
 CREATE INDEX IF NOT EXISTS candidates_iso3_idx ON candidates (iso3);
 CREATE INDEX IF NOT EXISTS candidates_geom_idx ON candidates USING gist (geom);
 CREATE INDEX IF NOT EXISTS candidates_hull_idx ON candidates USING gist (hull);

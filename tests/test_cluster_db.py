@@ -6,7 +6,7 @@ import duckdb
 import psycopg
 import pytest
 
-from mev import buildings, cluster, config, db
+from mev import buildings, classify, cluster, config, db, evaluate
 
 
 @pytest.fixture
@@ -37,3 +37,56 @@ def test_chain_across_tiles_is_one_settlement(pg_or_skip, tmp_path, monkeypatch)
     with db.pg() as conn:
         sizes = sorted(r[0] for r in conn.execute("SELECT n_buildings FROM work_clusters"))
     assert sizes == [5, 121]
+
+
+def test_osm_places_without_a_cluster_become_candidates(pg_or_skip, tmp_path, monkeypatch):
+    monkeypatch.setattr(config, "DATA_DIR", tmp_path)
+    params = config.load_params("TST")
+    hamlet = [(4000 + i, 4000) for i in range(0, 10, 2)]  # a 5-building cluster at (1, 1)
+    strays = [(8000, 0), (8002, 0)]  # 2 buildings at (2, 0): too few for a cluster
+    rows = ", ".join(f"({gx}, {gy}, 1, 1, 0, 0, 0.8, 0.8)" for gx, gy in hamlet + strays)
+    duckdb.execute(
+        f"COPY (SELECT * FROM (VALUES {rows}) t(gx, gy, n, n_google, n_microsoft, n_osm,"
+        f" mean_conf, max_conf)) TO '{buildings.cells_path('TST', params)}' (FORMAT parquet)"
+    )
+    places = [
+        ("near", "Near", "hamlet", 1.001, 1.0),  # inside the cluster: matched
+        ("near2", None, "hamlet", 1.0015, 1.0),  # same cluster, which matched "near"
+        ("strays", None, "village", 2.0005, 0.0001),  # by the strays, no cluster
+        ("lone", "Lone", "hamlet", 3.0, 0.5),  # no buildings at all
+        ("house", "House", "isolated_dwelling", 4.0, 0.0),  # not a village: left out
+    ]
+    with db.pg() as conn:
+        conn.execute("DELETE FROM osm_places WHERE iso3 = 'TST'")
+        for osm_id, name, place, lon, lat in places:
+            conn.execute(
+                "INSERT INTO osm_places (iso3, osm_id, name, place, geom)"
+                " VALUES ('TST', %s, %s, %s, ST_SetSRID(ST_MakePoint(%s, %s), 4326))",
+                [osm_id, name, place, lon, lat],
+            )
+    try:
+        cluster.run("TST", params)
+        classify.run("TST", params)
+        with db.pg() as conn:
+            got = conn.execute("""
+                SELECT candidate_id LIKE 'TST-osm-%%', origin, osm_id, osm_status,
+                    building_count, osm_distance_m, round(ST_Area(hull::geography) / 1e4)
+                FROM candidates WHERE iso3 = 'TST' ORDER BY osm_id
+            """).fetchall()
+        report = evaluate.report("TST", params)
+    finally:
+        with db.pg() as conn:
+            conn.execute("DELETE FROM osm_places WHERE iso3 = 'TST'")
+            conn.execute("DELETE FROM candidates WHERE iso3 = 'TST'")
+    # Outline: the matching distance around the point (250 m hamlet ~19 ha, 500 m ~77 ha).
+    # OSM-only ids come from the OSM id; cluster ids from the centroid.
+    assert got == [
+        (True, "osm", "lone", "in_osm_named", 0, 0, 19),
+        (False, "buildings", "near", "in_osm_named", 5, 0, 3),
+        (True, "osm", "near2", "in_osm_unnamed", 5, 0, 19),
+        (True, "osm", "strays", "in_osm_unnamed", 2, 0, 77),
+    ]
+    # Recall counts clusters only: the OSM-only candidates don't find themselves.
+    assert "hamlet         2/3       67%" in report
+    assert "village        0/1       0%" in report
+    assert "in_osm_unnamed         2  2/2/5" in report

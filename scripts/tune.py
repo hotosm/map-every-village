@@ -19,7 +19,7 @@ WITH hits AS (
     SELECT c.candidate_id, count(*) AS n FROM candidates c
     JOIN osm_places p ON p.iso3 = c.iso3 AND p.place IN ('hamlet', 'village', 'town')
         AND GeometryType(p.geom) = 'POINT' AND ST_Intersects(c.hull, p.geom)
-    WHERE c.iso3 = %(iso3)s GROUP BY 1
+    WHERE c.iso3 = %(iso3)s AND c.origin = 'buildings' GROUP BY 1
 )
 SELECT coalesce(sum(n), 0), coalesce(sum(n) FILTER (WHERE n > 1), 0),
     count(*) FILTER (WHERE n > 1) FROM hits
@@ -32,7 +32,7 @@ CANDS = """
 SELECT count(*), count(*) FILTER (WHERE osm_status = 'missing'),
     percentile_disc(0.5) WITHIN GROUP (ORDER BY building_count),
     count(DISTINCT osm_id) FILTER (WHERE osm_shared > 1), count(DISTINCT osm_id)
-FROM candidates WHERE iso3 = %(iso3)s
+FROM candidates WHERE iso3 = %(iso3)s AND origin = 'buildings'
 """
 
 
