@@ -34,7 +34,7 @@ Notes:
 
 | Question | Answered by |
 | -------- | ----------- |
-| How many candidates aren't villages? | "Does it exist?" answers |
+| How many candidates aren't villages? | "Does it exist?" answers (`confirmed = no` is unknown, not absent) |
 | Does MapSwipe agree with the field? | MapSwipe vs field answers |
 | How often is a candidate part of a village, or several? | `part_of` answers, `group_id` |
 | How many villages did we miss? | New features and sweeps |
@@ -80,7 +80,12 @@ On one or two phones, check:
 
 - the form works offline and takes under 2 minutes,
 - the map is usable with ~500 villages (test 2,000 before bigger countries),
-- health facility choices show real names.
+- health facility choices show real names,
+- a round trip, before paying for visits. Submit an existing target from
+  somewhere else, a new village, a "does it exist?" no and a "couldn't
+  confirm". Then check the export keeps each `candidate_id`, and that
+  `centre` holds the point where you stood. Field-TM exports the target's
+  original outline as the geometry, so `centre` is the only real location.
 
 ### 4. Create the other districts
 
@@ -107,6 +112,10 @@ Try `--dry-run` first. Existing projects are skipped, so it's safe to re-run.
   existing OSM point. Look around it and record where the village really
   is. If it's the same village as a nearby candidate, give that village's
   name in `part_of`.
+- Answer "does it exist?" with no only if residents say there's no village
+  there. If you couldn't find out (no one knew, couldn't get there), answer
+  yes, then "couldn't confirm" with the reason. A wrong "no" would make the
+  village look like a false detection.
 - Add villages with no outline as new features.
 - Sweep a few areas per district and record every village.
 - Team leads log mapper-days, including travel.
@@ -114,7 +123,8 @@ Try `--dry-run` first. Existing projects are skipped, so it's safe to re-run.
 ### 6. Results
 
 Download submissions from Field-TM as GeoJSON. Joining them back and
-uploading to OSM is manual for now. Look out for:
+uploading to OSM is manual for now. Take the location from `centre`, not the
+feature geometry. Look out for:
 
 - **Repeated names** in the same area. These need an `alt_name` or health
   facility to tell them apart.

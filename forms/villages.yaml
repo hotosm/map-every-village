@@ -13,50 +13,90 @@ survey:
   - type: calculate
     name: health_3
     calculation: instance('features')/root/item[name=${feature}]/health_3_name
+  - type: select_one confirm
+    name: confirmed
+    label::English(en): Did residents confirm this village is here?
+    hint::English(en): Answer "does it exist?" with no only if residents say there's no village
+      here. If you couldn't find out, answer yes there and no here.
+    required: yes
+    relevant: ${feature} != ''
+  - type: select_one unconfirmed
+    name: unconfirmed_reason
+    label::English(en): Why couldn't you confirm it?
+    required: yes
+    relevant: ${confirmed} = 'no'
+  - type: text
+    name: unconfirmed_other
+    label::English(en): What happened?
+    required: yes
+    relevant: ${unconfirmed_reason} = 'other'
   - type: geopoint
     name: centre
     label::English(en): Stand near the middle of the village and record your location
+    hint::English(en): This point, not the outline on the map, is kept as the village location.
     required: yes
-    relevant: ${feature} != ''
+    relevant: ${feature} != '' and ${confirmed} = 'yes'
   - type: text
     name: name
     label::English(en): What do residents call this village?
     hint::English(en): Ask at least one resident. Don't copy names from signs, maps or lists.
     required: yes
+    relevant: ${confirmed} != 'no'
   - type: text
     name: alt_name
     label::English(en): Other names for this village
     hint::English(en): Other spellings or names in another language. Separate them with ;
+    relevant: ${confirmed} != 'no'
   - type: select_one place
     name: place
     label::English(en): How big is it?
     required: yes
+    relevant: ${confirmed} != 'no'
   - type: text
     name: part_of
     label::English(en): Is this part of a bigger village? If so, which one?
     hint::English(en): Leave empty if it's a village of its own.
+    relevant: ${confirmed} != 'no'
   - type: text
     name: reported_area
     label::English(en): Which area do residents say this village is in?
     hint::English(en): The smallest area above the village that people name, such as a section
       or ward. Ask, don't suggest a name. Leave empty if they don't know.
+    relevant: ${confirmed} != 'no'
   - type: text
     name: reported_parent_area
     label::English(en): Which bigger area is that area in?
     hint::English(en): Such as a chiefdom or local government area. Ask, don't suggest a name.
       Leave empty if they don't know.
+    relevant: ${confirmed} != 'no'
   - type: select_one health
     name: health_facility
     label::English(en): Where do residents usually go for health care?
     choice_filter: name = 'other' or (name = 'h1' and ${health_1} != '') or (name = 'h2' and
       ${health_2} != '') or (name = 'h3' and ${health_3} != '')
     required: yes
+    relevant: ${confirmed} != 'no'
   - type: text
     name: health_other
     label::English(en): Name of that health facility
     relevant: ${health_facility} = 'other'
     required: yes
 choices:
+  - list_name: confirm
+    name: "yes"
+    label::English(en): "Yes"
+  - list_name: confirm
+    name: "no"
+    label::English(en): No, I couldn't confirm it
+  - list_name: unconfirmed
+    name: nobody_knew
+    label::English(en): No one nearby knew it
+  - list_name: unconfirmed
+    name: no_access
+    label::English(en): Couldn't get there
+  - list_name: unconfirmed
+    name: other
+    label::English(en): Something else
   - list_name: place
     name: hamlet
     label::English(en): Hamlet (up to about 40 households)
@@ -80,7 +120,7 @@ choices:
     label::English(en): Somewhere else
 settings:
   - form_id: villages
-    version: 2026.12.1
+    version: 2026.12.2
     form_title: Map Every Village
 yxf:
   headers:
