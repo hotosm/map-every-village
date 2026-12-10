@@ -43,7 +43,7 @@ Outputs are ODbL. Code is GPL-3.0.
 ### How do you decide what needs checking?
 
 1. **Cluster buildings.** Buildings within 100 m of each other are grouped
-   into one settlement, with an outline (DBSCAN clustering in PostGIS).
+   into one settlement, with an outline.
 2. **Compare with OSM.** If there's no OSM place close to the outline, it's
    `missing`. If there is one without a name, it's `unnamed`. OSM villages
    that no cluster matched are added too, so someone local can confirm them.
@@ -88,13 +88,13 @@ Kept out until the field pilot shows they're needed
 - Cross-check names against GeoNames and other gazetteers.
 - Group candidates that are parts of one village.
 - Angola, which has no openly licensed admin boundaries.
+- Per-country clustering settings, once checked on imagery.
 - Find villages the building footprints miss (rasters, satellite embeddings).
 
 ## Docs
 
 - [How it works](docs/how-it-works.md): pipeline steps, settings and outputs.
 - [Running it](docs/running.md): setup, batch runs and re-runs.
-- [Tuning](docs/tuning.md): when to change the clustering settings.
 - [Prioritising](docs/prioritising.md): size classes and which candidates to
   visit first.
 - [Field pilot](docs/field-pilot.md): from candidate to named village.

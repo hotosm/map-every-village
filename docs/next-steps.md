@@ -1,13 +1,13 @@
 # Next steps
 
-The pipeline is kept to what the field pilot needs: candidates, a priority,
-and Field-TM projects. These are left for later, once field results show
-whether they're worth it. The evidence gathered so far is kept here.
+The pipeline only does what the field pilot needs: candidates, a priority,
+and Field-TM projects. The rest waits until field results show it's worth
+doing.
 
 ## After the pilot
 
-- **Bring field results back.** Join Field-TM submissions to candidates by
-  `candidate_id`, mark them verified, and add names to OSM
+- **Bring field results back.** Match Field-TM answers to candidates by
+  `candidate_id`, mark them checked, and add names to OSM
   ([decision 0007](decisions/0007-what-goes-into-osm.md)).
 - **A gazetteer of confirmed villages** for health teams: names, the areas
   residents give, P-codes, a point and the health facility used. Kept outside
@@ -19,96 +19,80 @@ whether they're worth it. The evidence gathered so far is kept here.
 
 ## More countries and more villages
 
-- **Angola admin boundaries.** Its COD-AB is derived from GADM and its
-  geoBoundaries are CC BY-SA, so Angola can't be run. An earlier version used
-  OSM admin boundaries (ODbL) from Overpass. They're often partial below
-  level 2, so check them first.
-- **Villages without footprints.** Rasters (Google 2.5D Temporal, WSF 2019)
-  or [satellite embeddings](#satellite-embeddings-olmoearth-v13) could find
-  settlements the footprint models miss.
+- **Angola.** Its COD-AB is copied from GADM, and its geoBoundaries are
+  CC BY-SA, so it has no open admin areas. OSM's boundaries (ODbL) could work,
+  but are often incomplete below level 2.
+- **Villages with no footprints.** Rasters (Google 2.5D Temporal, WSF 2019)
+  or [satellite embeddings](#satellite-embeddings) could find settlements the
+  footprint models miss.
+
+## Per-country clustering settings
+
+Every country uses the defaults: a 100 m gap (`eps_m`) and 5 buildings
+(`min_buildings`). Some countries look better with other values, but none are
+used until checked on imagery.
+
+- **Sparse areas (Namibia):** a bigger gap joins scattered homesteads without
+  joining many villages.
+- **Dense areas (Eswatini, Lesotho):** a bigger gap joins separate villages,
+  so raise `min_buildings` instead. That loses a few hamlets.
+- **Sierra Leone:** the defaults work.
+
+Proposed, aiming for far fewer candidates while finding at most 3–5% fewer
+OSM hamlets:
+
+| Country | `eps_m` | `min_buildings` | Candidates | OSM hamlets found |
+| ------- | ------: | --------------: | ---------- | ----------------- |
+| NAM | 300 | 10 | 135.6 k → 27.1 k | 84% → 81% |
+| SWZ | 100 | 20 | 32.0 k → 11.2 k | 100% → 97% |
+| LSO | 100 | 10 | 13.8 k → 10.6 k | 99% → 96% |
+
+Still to test: Togo, Burundi, Botswana, Morocco (check for farm buildings),
+Rwanda, Malawi and Ethiopia.
+
+`scripts/tune.py` runs the sweeps. It overwrites the work tables, so use a
+scratch database:
+
+```bash
+docker run -d --rm --name mev-tune -p 127.0.0.1:5440:5432 \
+  -e POSTGRES_USER=mev -e POSTGRES_PASSWORD=mev -e POSTGRES_DB=mev postgis/postgis:18-3.6
+MEV_DB_URL=postgresql://mev:mev@localhost:5440/mev MEV_DATA_DIR=/tmp/tune \
+  uv run python scripts/tune.py TGO BDI > tune.tsv
+```
 
 ## Name hints
 
-Names from open gazetteers near each candidate, to cross-check what
-residents say. Not shown to mappers
-([decision 0004](decisions/0004-names-from-residents.md)). GeoNames is CC BY
-4.0, so names can't be copied into OSM without a waiver.
+Names from other lists near each candidate, to cross-check what residents
+say. Never shown to mappers
+([decision 0004](decisions/0004-names-from-residents.md)).
 
-GeoNames populated places were joined to candidates in an earlier version.
-Within 500 m of a candidate, hints stop matching OSM names well (difflib
-similarity ≥ 0.8):
+- Only look within about 500 m of a candidate. Further out, GeoNames names
+  mostly don't match the OSM name.
+- A match isn't proof: OSM and GeoNames sometimes copy the same source.
+- GeoNames is CC BY 4.0, so its names can't go into OSM without permission.
 
-| Country | Inside | 0–250 m | 250–500 m | 500–1000 m |
-| ------- | -----: | ------: | --------: | ---------: |
-| SLE | 82% | 71% | 65% | 45% |
-| NGA | 73% | 78% | 71% | 55% |
-| TZA | 58% | 53% | 43% | 38% |
-| UGA | 50% | 56% | 48% | 21% |
+Other sources:
 
-OSM and GeoNames sometimes share source data, so a match isn't proof.
-
-Other name sources:
-
-| Source | Licence | Status |
-| ------ | ------- | ------ |
-| [GRID3 settlement names](https://grid3.org/geospatial-data-nigeria) (NGA) | CC BY 4.0 | Compatible, manual download only |
-| [NGA GNS](https://geonames.nga.mil/) | US Government, no restrictions | Mostly duplicates GeoNames |
-| [Overture places](https://docs.overturemaps.org/guides/places) | CDLA Permissive 2.0 | Points of interest, not settlements |
-| Overture divisions | ODbL | From OSM, which we already use |
+| Source | Licence | Notes |
+| ------ | ------- | ----- |
+| [GRID3 settlement names](https://grid3.org/geospatial-data-nigeria) (Nigeria) | CC BY 4.0 | Manual download only |
 | OCHA COD populated places | Varies | Some countries only, check each licence |
 | Wikidata | CC0 | Village coverage not checked |
 
 ## Grouping candidates
 
-A village can have a main cluster plus smaller ones around it. An earlier
-version gave these a shared `group_id`:
+A village can be one main group of buildings with smaller ones around it.
+Linking each candidate to its biggest larger neighbour within 200 m works in
+Sierra Leone (2% of named villages wrongly joined), but not in Uganda or
+Kenya (around 30%). Joining all nearby candidates, or splitting by size, was
+worse. Wait for the pilot's `part_of` answers before choosing a method.
 
-- Each candidate links to its biggest larger neighbour within `group_m`
-  (distances estimated from centre point and area, radius capped at 500 m).
-- Following the links ends at the biggest candidate, whose ID is the group.
-- Candidates matched to an OSM place only link to others matched to that place.
-
-This avoids chaining a whole hillside into one group, but can still group
-separate villages. To pick `group_m`, calibration hid the OSM matches and
-checked how often named places ended up grouped. **Merged:** named places
-grouped with another named place. **Split:** matched places still across
-several groups (before grouping in brackets).
-
-| Country | `group_m` | Merged | Split |
-| ------- | --------: | -----: | ----: |
-| ETH | 200 | 3% | 23% (49%) |
-| BFA | 200 | 4% | 25% (56%) |
-| TZA | 200 | 5% | 36% (57%) |
-| ZWE | 200 | 4% | 43% (65%) |
-| SLE | 200 | 2% | 3% (9%) |
-| RWA | 200 | 8% | 23% (34%) |
-| MWI | 100 | 9% | 50% (60%) |
-| UGA | 200 (not used) | 34% | 47% (65%) |
-| KEN | 200 (not used) | 27% | 44% (64%) |
-
-Tried and dropped:
-
-- **Joining all nearby candidates:** merged 80% of OSM villages in Uganda and
-  92% in Rwanda at 100 m.
-- **A size threshold separating OSM villages from hamlets:** lost about a
-  quarter of known villages. The sizes overlap too much.
-- **Splitting at density peaks:** fast, but increased counts.
-
-## Satellite embeddings (OlmoEarth v1.3)
+## Satellite embeddings
 
 [OlmoEarth](https://source.coop/olmoearth/olmoearth-v1-3-embeddings)
-embeddings summarise each 10 m patch of ground as a list of numbers. A simple
-model trained on 4 rural windows per country and tested on 2 more:
-
-| Country | AUC | Found at 1% false positives: 5–9 / 10–19 / 20–49 / 50+ buildings |
-| ------- | --: | ---------------------------------------------------------------- |
-| SLE | 0.97–0.99 | 83–100% / 100% / 100% / 100% |
-| MWI | 0.92–0.95 | 77–98% / 91–97% / 99–100% / 100% |
-| ZWE | 0.94–0.97 | 46–94% / 86–100% / 100% / 100% |
-| BFA | 0.91–0.97 | 75–86% / 90–96% / 97–100% / 100% |
-
-They spot settlements well, but footprints already cover most of them. They
-could help find settlements without footprints. Not added because:
-
-- **Size:** ~20 TB per year for Africa, against 85 GB of footprints.
-- **Licence:** the OlmoEarth licence carries restrictions into derived data.
+summarises each 10 m patch of ground as a list of numbers. A simple model
+trained on them spotted settlements well in Sierra Leone, Malawi, Zimbabwe
+and Burkina Faso, including most with 10+ buildings. But footprints already
+cover most of these, and the data is ~20 TB a year for Africa (footprints are
+85 GB). Its licence also carries restrictions into anything made from it.
+Only worth it for finding villages with no footprints.
