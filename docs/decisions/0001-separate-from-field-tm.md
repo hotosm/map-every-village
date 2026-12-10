@@ -22,5 +22,5 @@ data, and Field-TM loads them like any other set of features to map.
 - Good, because Field-TM doesn't need any new code to use the candidates.
 - Good, because other people can use the candidates too, e.g. on HDX,
   MapRoulette or the Tasking Manager.
-- Bad, because the two projects need to agree on file formats. `index.json`
-  and `fieldtm/projects.json` are that agreement.
+- Bad, because the two projects need to agree on file formats.
+  `fieldtm/projects.json` is that agreement.

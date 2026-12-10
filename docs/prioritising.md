@@ -1,7 +1,9 @@
 # Prioritising candidates
 
-`prioritise` ranks candidates so field teams know where to go first. Nothing
-is thrown away: a small candidate could be a homestead or part of a village.
+There are far more candidates than teams can visit, so `prioritise` ranks
+them. Big places that are missing from OSM, or have no name, come first.
+Nothing is thrown away: a small candidate could be a homestead, or part of a
+village.
 
 It only reads `out/ISO3/`, so it works after the database is cleaned:
 
@@ -15,10 +17,10 @@ just mev prioritise @countries/africa.txt
 - `village`: at least the country's `village_buildings`.
 - `hamlet`: smaller.
 
-OSM-only candidates (`origin = osm`) have few or no buildings to count, so they take their class from the OSM `place` tag
-instead ([how it works](how-it-works.md#osm-only-candidates)). An
-unnamed OSM village then lands in priority 2 like any other, and a named one
-in priority 4.
+OSM villages that no group of buildings matched (`origin = osm`) have few
+or no buildings to count. They take their size from their OSM tag instead
+([how it works](how-it-works.md#osm-only-candidates)). So an unnamed OSM
+village is priority 2 like any other, and a named one is priority 4.
 
 | Priority | Candidates |
 | -------: | ---------- |
@@ -34,20 +36,21 @@ area.
 ## Village threshold
 
 The default is 50 buildings, [GRID3's](https://grid3.org/news/grid3-updates-settlement-extents-for-all-of-sub-saharan-africa)
-line between hamlets and small settlements. Building patterns vary, so
-`scripts/calibrate.py` checks it against `place=village` in OSM:
+line between hamlets and small settlements. Houses are spread out more in
+some countries than others, so `scripts/calibrate.py` checks it against the
+villages already on OSM (`place=village`):
 
 1. Keep 50 if there are under 100 OSM villages to compare, or 80%+ of them
    have 50+ buildings.
-2. Otherwise use the size 80% of OSM villages reach (20th percentile),
-   rounded down to a multiple of 5, minimum 20.
+2. Otherwise use the size that 80% of OSM villages reach, rounded down to
+   a multiple of 5, and at least 20.
 
 OSM-only candidates are left out, as they have no buildings to measure.
 
 Run `just calibrate`, check the suggestions, set `village_buildings` in
 `params.toml`, then re-run `prioritise`.
 
-## Evidence (October 2026)
+## Evidence
 
 - At 50+ buildings we find a median 1.18 times GRID3's count, or 1.41 times
   across all sizes ([data](../reference/grid3_settlement_extents.csv)).
@@ -57,6 +60,3 @@ Run `just calibrate`, check the suggestions, set `village_buildings` in
   village counts range from 0.67x (Gambia) to 1.58x (Niger). Lists that count
   administrative villages give much higher ratios (Burkina Faso 3.61,
   Eswatini 10.8). Don't tune to match totals.
-
-Grouping candidates, name hints and satellite embeddings were also tested.
-See [next steps](next-steps.md).

@@ -3,8 +3,8 @@
 Short notes on how the method and tools were chosen, and why. They follow the
 [MADR](https://adr.github.io/madr/) format.
 
-Once a record is accepted it isn't rewritten. If a decision changes, add a new
-record saying which one it replaces, and link to it from the old one.
+Records describe how things are now. If a decision changes, update the
+record (git keeps the history).
 
 | Record | Status |
 | ------ | ------ |

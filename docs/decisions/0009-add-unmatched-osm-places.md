@@ -2,14 +2,13 @@
 
 ## Context and Problem Statement
 
-Candidates came only from building clusters. An OSM town, village or hamlet
-that no cluster matched got no candidate. Usually there was no cluster
-nearby: in Sierra Leone that was 16% of OSM hamlets and 2% of OSM villages
-(`evaluate.txt`). Sometimes the nearby cluster had matched a different
-place.
+Some OSM towns, villages and hamlets have no building cluster to match.
+Usually there's no cluster nearby: in Sierra Leone that's 16% of OSM hamlets
+and 2% of OSM villages (`evaluate.txt`). Sometimes the nearby cluster has
+matched a different place.
 
-These places never reached a mapper, even unnamed ones. They also could
-never get into the gazetteer of villages, with their areas and health
+From clusters alone, these places would never reach a mapper, even unnamed
+ones. They could also never get into the gazetteer of villages, with their areas and health
 facility, that health teams need. Yet someone put each one on the map, so
 most are probably real. Others are in the wrong place, duplicates, or gone.
 

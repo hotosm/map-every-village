@@ -15,13 +15,16 @@ How a candidate becomes a named village. This runs first in Sierra Leone.
    candidates are checked too. The footprint models miss thatch and houses
    under trees, but people can often see them. If houses are seen, the
    footprints are missing. If not, the OSM point may be wrong.
-3. **Visit and ask.** Mappers use ODK Collect to ask residents the village
-   name, other names, size, which areas it's in, and where they go for
-   health care. Field-TM has one project per district, one task per chiefdom.
-4. **Bring results back.** Submissions join to candidates by `candidate_id`,
-   then names go into OSM. Keep the `candidates.parquet` each Field-TM
-   project was made from. Building candidate ids come from their centre
-   point, so they can change with a new footprint release.
+3. **Visit and ask.** Mappers use ODK Collect, a phone app for forms, to
+   ask residents the village name, other names, size, which areas it's in,
+   and where they go for health care. Field-TM has one project per district,
+   and one task per chiefdom (the admin level below a district in Sierra
+   Leone).
+4. **Bring results back.** Each answer carries its `candidate_id`, so it
+   can be matched to its candidate, then names go into OSM. Keep the
+   `candidates.parquet` each Field-TM project was made from. Candidate ids
+   come from the centre point, so they can change when new footprints are
+   released.
 
 Notes:
 
@@ -41,7 +44,7 @@ Notes:
 | How often is a candidate part of a village, or several? | `part_of` answers |
 | How many villages did we miss? | New features and sweeps |
 | Are OSM-only villages real, and where? | `origin = osm` visits: found, moved or gone |
-| Do residents' areas match official boundaries? | `reported_area` vs P-codes |
+| Do residents' areas match official boundaries? | `reported_area` vs the official admin areas (P-codes) |
 | Cost per new, verified village | Team lead logs (travel and cleanup included) over distinct villages: two visits to one village count once |
 
 ## Steps
