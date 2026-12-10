@@ -23,8 +23,8 @@ For admin boundaries, that rules out GADM, which doesn't allow sharing. We use:
    (P-codes) that partners already use. We skip any COD-AB that was copied
    from GADM (e.g. Djibouti).
 2. Otherwise geoBoundaries, if its licence is open.
-3. Otherwise OSM's own boundaries (e.g. Angola). These often only go down to
-   provinces.
+
+Angola has neither, so it isn't run yet ([next steps](../next-steps.md)).
 
 ### Consequences
 

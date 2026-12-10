@@ -39,7 +39,7 @@ MWI
 CMR
 ZMB
 MDG
-AGO  # boundaries from OSM (COD-AB is from GADM, geoBoundaries is CC BY-SA)
+# AGO  # no open admin boundaries (COD-AB is from GADM, geoBoundaries is CC BY-SA): docs/next-steps.md
 ZWE
 GHA
 BFA
